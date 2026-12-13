@@ -1,0 +1,46 @@
+name: RepoLab Architecture PR Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+# Minimal read-only permissions: safe for fork PRs; no write credentials or automatic PR comments.
+permissions:
+  contents: read
+
+jobs:
+  repolab-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository Git history (static data only)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup pinned Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+
+      - name: Resolve merge-base and head commit SHAs
+        id: revs
+        shell: bash
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          MERGE_BASE=$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")
+          echo "merge_base=$MERGE_BASE" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$PR_HEAD_SHA" >> "$GITHUB_OUTPUT"
+          echo "policy_sha=$PR_BASE_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Run read-only RepoLab policy check
+        uses: ./.github/actions/repolab-pr
+        with:
+          base-sha: ${{ steps.revs.outputs.merge_base }}
+          head-sha: ${{ steps.revs.outputs.head_sha }}
+          policy-ref: ${{ steps.revs.outputs.policy_sha }}
+          repo-path: '.'
+          out-dir: 'repolab-report'
+          enforce: 'true'

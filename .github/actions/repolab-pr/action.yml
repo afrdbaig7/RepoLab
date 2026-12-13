@@ -1,0 +1,89 @@
+name: 'RepoLab Architecture PR Check (Read-Only)'
+description: 'Deterministic static architecture diff and policy check using trusted base revision rules, baselines, and ignores.'
+
+inputs:
+  base-sha:
+    description: 'Base or merge-base commit SHA for code diff'
+    required: true
+  head-sha:
+    description: 'PR head commit SHA'
+    required: true
+  policy-ref:
+    description: 'Trusted base branch commit SHA from which rules, baseline, and ignores are loaded'
+    required: true
+  repo-path:
+    description: 'Path to checked-out repository'
+    required: false
+    default: '.'
+  out-dir:
+    description: 'Output directory for report.json, index.html, diff.mmd, and diff.png'
+    required: false
+    default: 'repolab-report'
+  enforce:
+    description: 'Enforce approved blocking rules'
+    required: false
+    default: 'true'
+  strict-incomplete:
+    description: 'Exit with code 3 if analysis completeness is partial'
+    required: false
+    default: 'false'
+  cli-bin:
+    description: 'Optional path to local repolab CLI entry point (for repo self-testing)'
+    required: false
+    default: ''
+
+outputs:
+  exit-code:
+    description: 'RepoLab policy check exit code'
+    value: ${{ steps.run_check.outputs.exit_code }}
+  report-dir:
+    description: 'Directory containing generated report artifacts'
+    value: ${{ inputs.out-dir }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run RepoLab static policy diff (no target dependency install)
+      id: run_check
+      shell: bash
+      env:
+        BASE_SHA: ${{ inputs.base-sha }}
+        HEAD_SHA: ${{ inputs.head-sha }}
+        POLICY_REF: ${{ inputs.policy-ref }}
+        REPO_PATH: ${{ inputs.repo-path }}
+        OUT_DIR: ${{ inputs.out-dir }}
+        ENFORCE: ${{ inputs.enforce }}
+        STRICT_INCOMPLETE: ${{ inputs.strict-incomplete }}
+        CLI_BIN: ${{ inputs.cli-bin }}
+      run: |
+        set +e
+        ARGS=(diff "$BASE_SHA" "$HEAD_SHA" --repo "$REPO_PATH" --policy-ref "$POLICY_REF" --out "$OUT_DIR" --summary "$GITHUB_STEP_SUMMARY")
+        if [ "$ENFORCE" = "true" ]; then
+          ARGS+=(--enforce)
+        fi
+        if [ "$STRICT_INCOMPLETE" = "true" ]; then
+          ARGS+=(--strict-incomplete)
+        fi
+        if [ -n "$CLI_BIN" ]; then
+          node "$CLI_BIN" "${ARGS[@]}"
+        else
+          npx --yes repolab@0.1.0 "${ARGS[@]}"
+        fi
+        CODE=$?
+        echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload RepoLab report artifact (always preserved)
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: repolab-pr-report
+        path: ${{ inputs.out-dir }}
+        retention-days: 14
+
+    - name: Propagate RepoLab policy status
+      shell: bash
+      env:
+        CHECK_CODE: ${{ steps.run_check.outputs.exit_code }}
+      run: |
+        exit "${CHECK_CODE:-1}"
