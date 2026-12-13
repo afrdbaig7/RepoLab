@@ -1,0 +1,60 @@
+{
+  "name": "repolab",
+  "version": "0.1.0",
+  "description": "Deterministic repository architecture explorer and diff analyzer",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "repolab": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "native/*.node",
+    "native/*.js",
+    "native/*.cjs",
+    "native/*.d.ts",
+    "viewer-dist"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "napi": {
+    "binaryName": "repolab-node",
+    "targets": [
+      "x86_64-pc-windows-msvc",
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-apple-darwin",
+      "aarch64-apple-darwin"
+    ]
+  },
+  "scripts": {
+    "build:native": "napi build --platform --release --manifest-path ../../crates/repolab-node/Cargo.toml -o ./native --js index.cjs --dts index.d.ts",
+    "build:ts": "tsc -p tsconfig.json",
+    "copy:viewer": "node ../../scripts/copy-viewer.mjs",
+    "build": "npm run build:ts && npm run copy:viewer",
+    "test": "vitest run --testTimeout=60000 --maxWorkers=4"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^10.1.9",
+    "@resvg/resvg-js": "2.6.2",
+    "fastify": "^5.12.8",
+    "typescript": "5.9.3",
+    "yaml": "^2.9.1",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "3.12.0",
+    "@types/node": "^24.0.0",
+    "@types/yauzl": "^3.4.0",
+    "vitest": "5.1.2"
+  }
+}
