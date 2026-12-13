@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepoLab v2 Runtime Plugin Evidence",
+  "type": "object",
+  "required": ["schemaVersion", "commitId", "scenario", "baseline", "faultOutcome"],
+  "properties": {
+    "schemaVersion": { "const": "repolab.runtime.v2" },
+    "commitId": { "type": "string" },
+    "scenario": { "type": "string" },
+    "toxiproxyEnabled": { "type": "boolean" },
+    "otelTraceId": { "type": "string" },
+    "baseline": {
+      "type": "object",
+      "required": ["status", "durationMs"],
+      "properties": {
+        "status": { "enum": ["passed", "failed"] },
+        "durationMs": { "type": "number" }
+      }
+    },
+    "faultOutcome": {
+      "type": "object",
+      "required": ["faultType", "recovered", "durationMs"],
+      "properties": {
+        "faultType": { "type": "string" },
+        "recovered": { "type": "boolean" },
+        "durationMs": { "type": "number" }
+      }
+    }
+  }
+}
