@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RepoLab v0.1 — Worked Examples</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; margin: 0; padding: 40px 24px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin-bottom: 8px; }
+    p.sub { color: #94a3b8; margin-bottom: 28px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; }
+    .card h2 { margin-top: 0; font-size: 18px; color: #f8fafc; }
+    .pill { display: inline-block; background: #4c0519; border: 1px solid #e11d48; color: #fecdd3; font-size: 12px; padding: 3px 8px; border-radius: 999px; margin-bottom: 10px; }
+    .meta { font-family: Consolas, monospace; font-size: 12px; color: #94a3b8; margin: 8px 0 14px; }
+    .links { display: flex; gap: 10px; flex-wrap: wrap; }
+    a.btn { display: inline-block; background: #0284c7; color: #fff; text-decoration: none; padding: 8px 14px; border-radius: 7px; font-weight: 600; font-size: 13px; }
+    a.btn-sec { background: #334155; color: #e2e8f0; }
+    img.preview { width: 100%; border-radius: 8px; border: 1px solid #334155; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>RepoLab v0.1 — Deterministic Architecture Diff Examples</h1>
+    <p class="sub">Generated directly from real Git histories by the packaged RepoLab CLI and Rust/Oxc engine (<code>repolab-core v0.1.0</code>).</p>
+    <div class="grid">
+      <div class="card">
+        <h2>1. Forbidden Import</h2>
+        <div class="pill">Checkout UI imports the database layer directly.</div>
+        <p>Checkout UI calls an API module in <code>base</code>; <code>head</code> adds a direct import from the database module.</p>
+        <div class="meta">
+          Base: ac96b3a → Head: f5f7834<br/>
+          Rule: <code>no-ui-to-db</code> · Source: <code>src/ui/CheckoutPanel.tsx:2</code>
+        </div>
+        <div class="links">
+          <a class="btn" href="./forbidden-import/index.html">Open Interactive Report</a>
+          <a class="btn btn-sec" href="./forbidden-import/diff.mmd">Mermaid</a>
+          <a class="btn btn-sec" href="./forbidden-import/report.json">JSON</a>
+        </div>
+        <img class="preview" src="./forbidden-import/diff.png" alt="Forbidden import diff preview" />
+      </div>
+
+      <div class="card">
+        <h2>2. New Dependency Cycle</h2>
+        <div class="pill">c.ts now imports a.ts, closing a.ts → b.ts → c.ts → a.ts.</div>
+        <p>Base contains an acyclic chain <code>a.ts → b.ts → c.ts</code>; <code>head</code> adds <code>c.ts → a.ts</code>.</p>
+        <div class="meta">
+          Base: 4dc1714 → Head: d058ea3<br/>
+          Rule: <code>no-new-cycles</code> · Closing edge: <code>src/c.ts:1</code>
+        </div>
+        <div class="links">
+          <a class="btn" href="./new-cycle/index.html">Open Interactive Report</a>
+          <a class="btn btn-sec" href="./new-cycle/diff.mmd">Mermaid</a>
+          <a class="btn btn-sec" href="./new-cycle/report.json">JSON</a>
+        </div>
+        <img class="preview" src="./new-cycle/diff.png" alt="New dependency cycle diff preview" />
+      </div>
+    </div>
+  </div>
+</body>
+</html>

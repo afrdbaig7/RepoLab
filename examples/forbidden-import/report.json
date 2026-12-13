@@ -1,0 +1,740 @@
+{
+  "schemaVersion": "1.0.0",
+  "mode": "diff",
+  "analyzerVersion": "0.1.0",
+  "base": {
+    "schemaVersion": "1.0.0",
+    "meta": {
+      "commitId": "ac96b3a47d3324a477788ca0219674919849c3ed",
+      "refName": "rev-base",
+      "repositoryName": "forbidden-import-repo",
+      "originUrl": null,
+      "configFingerprint": "39e0f08d07391e4f6751edd0583156bb7557f8500926cdc1ff23283380e3783b",
+      "analyzerVersion": "0.1.0",
+      "completeness": "complete",
+      "completenessNotes": [],
+      "provenance": {
+        "intakeKind": "git",
+        "contentIdentity": "41aa0f1112404bb10150bf8b95b46aadfff85619733f0f06ee5c36c4ad230547",
+        "verifiedCommit": "ac96b3a47d3324a477788ca0219674919849c3ed",
+        "repositoryUrl": null
+      },
+      "frameworksDetected": [
+        "react"
+      ]
+    },
+    "modules": [
+      {
+        "id": "src/api/checkout.ts",
+        "group": "src/api",
+        "language": "ts",
+        "contentHash": "9720d0055ae41267c78b22b42f4cfa48446fc748a86bbf94d7952300b4fe21bf",
+        "lineCount": 6,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "submitCheckout",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 72,
+              "byteEnd": 166,
+              "utf16Start": 72,
+              "utf16End": 166,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 5,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      },
+      {
+        "id": "src/db/ordersRepo.ts",
+        "group": "src/db",
+        "language": "ts",
+        "contentHash": "ec783c6345b23236fc612d150341e4b580dca153e44bdabcf4bb4fd7eccb1778",
+        "lineCount": 9,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "OrderRecord",
+            "kind": "interface",
+            "isTypeOnly": true,
+            "span": {
+              "byteStart": 7,
+              "byteEnd": 68,
+              "utf16Start": 7,
+              "utf16End": 68,
+              "startLine": 1,
+              "startCol": 8,
+              "endLine": 4,
+              "endCol": 2
+            }
+          },
+          {
+            "name": "insertOrder",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 77,
+              "byteEnd": 174,
+              "utf16Start": 77,
+              "utf16End": 174,
+              "startLine": 6,
+              "startCol": 8,
+              "endLine": 8,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 0
+      },
+      {
+        "id": "src/ui/CheckoutPanel.tsx",
+        "group": "src/ui",
+        "language": "tsx",
+        "contentHash": "77a7cd02e2e91b9c07154f583caeca756ed6d65c602e7cb3249a8ddd05530833",
+        "lineCount": 7,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "CheckoutPanel",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 56,
+              "byteEnd": 227,
+              "utf16Start": 56,
+              "utf16End": 227,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 6,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [
+          {
+            "framework": "react",
+            "kind": "react_module",
+            "routePath": null,
+            "semanticLevel": "static_import_and_ast",
+            "note": "React JSX/TSX module or React import detected."
+          }
+        ],
+        "inDegree": 0,
+        "outDegree": 1
+      }
+    ],
+    "edges": [
+      {
+        "id": "src/api/checkout.ts->src/db/ordersRepo.ts",
+        "from": "src/api/checkout.ts",
+        "to": "src/db/ordersRepo.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "@db/ordersRepo",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "insertOrder",
+              "OrderRecord"
+            ],
+            "sourcePath": "src/api/checkout.ts",
+            "contentHash": "9720d0055ae41267c78b22b42f4cfa48446fc748a86bbf94d7952300b4fe21bf",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 63,
+              "utf16Start": 0,
+              "utf16End": 63,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 64
+            },
+            "rawSnippet": "import { insertOrder, type OrderRecord } from '@db/ordersRepo';"
+          }
+        ]
+      },
+      {
+        "id": "src/ui/CheckoutPanel.tsx->src/api/checkout.ts",
+        "from": "src/ui/CheckoutPanel.tsx",
+        "to": "src/api/checkout.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "@api/checkout",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "submitCheckout"
+            ],
+            "sourcePath": "src/ui/CheckoutPanel.tsx",
+            "contentHash": "77a7cd02e2e91b9c07154f583caeca756ed6d65c602e7cb3249a8ddd05530833",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 47,
+              "utf16Start": 0,
+              "utf16End": 47,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 48
+            },
+            "rawSnippet": "import { submitCheckout } from '@api/checkout';"
+          }
+        ]
+      }
+    ],
+    "unresolved": [],
+    "externals": [],
+    "excluded": [],
+    "cycles": [],
+    "stats": {
+      "moduleCount": 3,
+      "edgeCount": 2,
+      "unresolvedCount": 0,
+      "dynamicCount": 0,
+      "partialParseCount": 0,
+      "excludedCount": 0,
+      "externalPackageCount": 0,
+      "cycleGroupCount": 0
+    }
+  },
+  "head": {
+    "schemaVersion": "1.0.0",
+    "meta": {
+      "commitId": "f5f78341aa35f7f481aa5de3e7eff94c9239f830",
+      "refName": "rev-head",
+      "repositoryName": "forbidden-import-repo",
+      "originUrl": null,
+      "configFingerprint": "39e0f08d07391e4f6751edd0583156bb7557f8500926cdc1ff23283380e3783b",
+      "analyzerVersion": "0.1.0",
+      "completeness": "complete",
+      "completenessNotes": [],
+      "provenance": {
+        "intakeKind": "git",
+        "contentIdentity": "f94c53899cf17de05addc7bf31be2fbec94e445cd0bc71bfe1cc4d5fbac7a9d0",
+        "verifiedCommit": "f5f78341aa35f7f481aa5de3e7eff94c9239f830",
+        "repositoryUrl": null
+      },
+      "frameworksDetected": [
+        "react"
+      ]
+    },
+    "modules": [
+      {
+        "id": "src/api/checkout.ts",
+        "group": "src/api",
+        "language": "ts",
+        "contentHash": "9720d0055ae41267c78b22b42f4cfa48446fc748a86bbf94d7952300b4fe21bf",
+        "lineCount": 6,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "submitCheckout",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 72,
+              "byteEnd": 166,
+              "utf16Start": 72,
+              "utf16End": 166,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 5,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      },
+      {
+        "id": "src/db/ordersRepo.ts",
+        "group": "src/db",
+        "language": "ts",
+        "contentHash": "ec783c6345b23236fc612d150341e4b580dca153e44bdabcf4bb4fd7eccb1778",
+        "lineCount": 9,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "OrderRecord",
+            "kind": "interface",
+            "isTypeOnly": true,
+            "span": {
+              "byteStart": 7,
+              "byteEnd": 68,
+              "utf16Start": 7,
+              "utf16End": 68,
+              "startLine": 1,
+              "startCol": 8,
+              "endLine": 4,
+              "endCol": 2
+            }
+          },
+          {
+            "name": "insertOrder",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 77,
+              "byteEnd": 174,
+              "utf16Start": 77,
+              "utf16End": 174,
+              "startLine": 6,
+              "startCol": 8,
+              "endLine": 8,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 2,
+        "outDegree": 0
+      },
+      {
+        "id": "src/ui/CheckoutPanel.tsx",
+        "group": "src/ui",
+        "language": "tsx",
+        "contentHash": "c421eafb06c7d27e5f5361ef8f0878c08f74fbf0326b264ab916042525365c9e",
+        "lineCount": 9,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "CheckoutPanel",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 102,
+              "byteEnd": 360,
+              "utf16Start": 102,
+              "utf16End": 360,
+              "startLine": 4,
+              "startCol": 8,
+              "endLine": 8,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [
+          {
+            "framework": "react",
+            "kind": "react_module",
+            "routePath": null,
+            "semanticLevel": "static_import_and_ast",
+            "note": "React JSX/TSX module or React import detected."
+          }
+        ],
+        "inDegree": 0,
+        "outDegree": 2
+      }
+    ],
+    "edges": [
+      {
+        "id": "src/api/checkout.ts->src/db/ordersRepo.ts",
+        "from": "src/api/checkout.ts",
+        "to": "src/db/ordersRepo.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "@db/ordersRepo",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "insertOrder",
+              "OrderRecord"
+            ],
+            "sourcePath": "src/api/checkout.ts",
+            "contentHash": "9720d0055ae41267c78b22b42f4cfa48446fc748a86bbf94d7952300b4fe21bf",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 63,
+              "utf16Start": 0,
+              "utf16End": 63,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 64
+            },
+            "rawSnippet": "import { insertOrder, type OrderRecord } from '@db/ordersRepo';"
+          }
+        ]
+      },
+      {
+        "id": "src/ui/CheckoutPanel.tsx->src/api/checkout.ts",
+        "from": "src/ui/CheckoutPanel.tsx",
+        "to": "src/api/checkout.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "@api/checkout",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "submitCheckout"
+            ],
+            "sourcePath": "src/ui/CheckoutPanel.tsx",
+            "contentHash": "c421eafb06c7d27e5f5361ef8f0878c08f74fbf0326b264ab916042525365c9e",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 47,
+              "utf16Start": 0,
+              "utf16End": 47,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 48
+            },
+            "rawSnippet": "import { submitCheckout } from '@api/checkout';"
+          }
+        ]
+      },
+      {
+        "id": "src/ui/CheckoutPanel.tsx->src/db/ordersRepo.ts",
+        "from": "src/ui/CheckoutPanel.tsx",
+        "to": "src/db/ordersRepo.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "@db/ordersRepo",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "insertOrder"
+            ],
+            "sourcePath": "src/ui/CheckoutPanel.tsx",
+            "contentHash": "c421eafb06c7d27e5f5361ef8f0878c08f74fbf0326b264ab916042525365c9e",
+            "span": {
+              "byteStart": 48,
+              "byteEnd": 93,
+              "utf16Start": 48,
+              "utf16End": 93,
+              "startLine": 2,
+              "startCol": 1,
+              "endLine": 2,
+              "endCol": 46
+            },
+            "rawSnippet": "import { insertOrder } from '@db/ordersRepo';"
+          }
+        ]
+      }
+    ],
+    "unresolved": [],
+    "externals": [],
+    "excluded": [],
+    "cycles": [],
+    "stats": {
+      "moduleCount": 3,
+      "edgeCount": 3,
+      "unresolvedCount": 0,
+      "dynamicCount": 0,
+      "partialParseCount": 0,
+      "excludedCount": 0,
+      "externalPackageCount": 0,
+      "cycleGroupCount": 0
+    }
+  },
+  "renames": [],
+  "ambiguousRenames": [],
+  "moduleChanges": [
+    {
+      "id": "src/db/ordersRepo.ts",
+      "change": "modified",
+      "contentChanged": false,
+      "edgesChanged": true,
+      "basePath": "src/db/ordersRepo.ts",
+      "headPath": "src/db/ordersRepo.ts"
+    },
+    {
+      "id": "src/ui/CheckoutPanel.tsx",
+      "change": "modified",
+      "contentChanged": true,
+      "edgesChanged": true,
+      "basePath": "src/ui/CheckoutPanel.tsx",
+      "headPath": "src/ui/CheckoutPanel.tsx"
+    }
+  ],
+  "addedEdges": [
+    {
+      "id": "src/ui/CheckoutPanel.tsx->src/db/ordersRepo.ts",
+      "from": "src/ui/CheckoutPanel.tsx",
+      "to": "src/db/ordersRepo.ts",
+      "change": "added",
+      "kinds": [
+        "import"
+      ],
+      "isTypeOnly": false,
+      "evidence": [
+        {
+          "specifier": "@db/ordersRepo",
+          "kind": "import",
+          "isTypeOnly": false,
+          "symbols": [
+            "insertOrder"
+          ],
+          "sourcePath": "src/ui/CheckoutPanel.tsx",
+          "contentHash": "c421eafb06c7d27e5f5361ef8f0878c08f74fbf0326b264ab916042525365c9e",
+          "span": {
+            "byteStart": 48,
+            "byteEnd": 93,
+            "utf16Start": 48,
+            "utf16End": 93,
+            "startLine": 2,
+            "startCol": 1,
+            "endLine": 2,
+            "endCol": 46
+          },
+          "rawSnippet": "import { insertOrder } from '@db/ordersRepo';"
+        }
+      ]
+    }
+  ],
+  "removedEdges": [],
+  "cycleDiffs": [],
+  "findings": [
+    {
+      "id": "finding:no-ui-to-db:src/ui/CheckoutPanel.tsx->src/db/ordersRepo.ts",
+      "fingerprint": "4d76d1b039813228815f9a246c5573c6b49a2e25b95d8b5fecca2dfad8f2f099",
+      "ruleId": "no-ui-to-db",
+      "ruleType": "forbid_import",
+      "status": "new",
+      "severity": "blocking",
+      "evidence": "confirmed",
+      "evidenceNotes": [],
+      "origin": "approved_rule",
+      "disposition": "none",
+      "matchedIgnoreId": null,
+      "mode": "evaluated",
+      "shortWhy": "Checkout UI imports the database layer directly.",
+      "explanation": "[no-ui-to-db] Checkout UI imports the database layer directly. Edge src/ui/CheckoutPanel.tsx -> src/db/ordersRepo.ts (src/ui/CheckoutPanel.tsx:2). UI components must call @api/* endpoints rather than importing @db/* modules directly.",
+      "edgeId": "src/ui/CheckoutPanel.tsx->src/db/ordersRepo.ts",
+      "from": "src/ui/CheckoutPanel.tsx",
+      "to": "src/db/ordersRepo.ts",
+      "cycleId": null,
+      "cycleWitness": [],
+      "sourceRefs": [
+        {
+          "file": "src/ui/CheckoutPanel.tsx",
+          "span": {
+            "byteStart": 48,
+            "byteEnd": 93,
+            "utf16Start": 48,
+            "utf16End": 93,
+            "startLine": 2,
+            "startCol": 1,
+            "endLine": 2,
+            "endCol": 46
+          },
+          "label": "import { insertOrder } from '@db/ordersRepo';"
+        }
+      ]
+    }
+  ],
+  "rulesEvaluated": [
+    {
+      "type": "forbid_import",
+      "id": "no-ui-to-db",
+      "from": [
+        "src/ui/**"
+      ],
+      "to": [
+        "src/db/**"
+      ],
+      "severity": "blocking",
+      "includeTypeOnly": false,
+      "reason": "Checkout UI imports the database layer directly.",
+      "description": "UI components must call @api/* endpoints rather than importing @db/* modules directly."
+    },
+    {
+      "type": "no_new_cycles",
+      "id": "no-new-cycles",
+      "severity": "blocking",
+      "includeTypeOnly": false,
+      "reason": null,
+      "description": null
+    }
+  ],
+  "stats": {
+    "addedModules": 0,
+    "removedModules": 0,
+    "modifiedModules": 2,
+    "addedEdges": 1,
+    "removedEdges": 0,
+    "unchangedEdges": 2,
+    "newCycles": 0,
+    "existingCycles": 0,
+    "resolvedCycles": 0,
+    "newFindings": 1,
+    "existingFindings": 0,
+    "resolvedFindings": 0,
+    "baselinedFindings": 0,
+    "ignoredFindings": 0,
+    "expiredIgnoredFindings": 0,
+    "blockingNewFindings": 1,
+    "advisoryFindings": 0,
+    "incompleteFindings": 0
+  },
+  "completeness": "complete",
+  "completenessNotes": [],
+  "policy": {
+    "policyRevision": "ac96b3a47d3324a477788ca0219674919849c3ed",
+    "policyFingerprint": "6ade707b0cf80cdffa99f6e7171f6e729ddce47ad71331d4aa943ca35ec96527",
+    "enforce": false,
+    "strictIncomplete": false,
+    "baselineStatus": "none",
+    "baselineRevision": null,
+    "baselineNote": null,
+    "proposedPolicyChanges": [],
+    "ignoreEvaluations": [],
+    "policyPassed": true,
+    "exitCode": 0
+  },
+  "ownership": {
+    "sourceFile": null,
+    "policyRevision": "ac96b3a47d3324a477788ca0219674919849c3ed",
+    "uniqueOwners": [],
+    "coverageNotes": [
+      "Declared owners from CODEOWNERS are static path declarations and do not represent live GitHub reviewer assignment or repository permissions.",
+      "No CODEOWNERS file found in .github/CODEOWNERS, CODEOWNERS, or docs/CODEOWNERS at the policy revision."
+    ],
+    "modules": {
+      "src/api/checkout.ts": {
+        "moduleId": "src/api/checkout.ts",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      },
+      "src/db/ordersRepo.ts": {
+        "moduleId": "src/db/ordersRepo.ts",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      },
+      "src/ui/CheckoutPanel.tsx": {
+        "moduleId": "src/ui/CheckoutPanel.tsx",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      }
+    }
+  },
+  "blastRadius": {
+    "label": "Potential static impact (import-graph reachability; runtime execution not observed)",
+    "completeness": "complete",
+    "unresolvedCount": 0,
+    "dynamicCount": 0,
+    "maxVisitedLimit": 2000,
+    "maxPathsPerModule": 50,
+    "truncatedAny": false,
+    "impacts": [
+      {
+        "changedModule": "src/db/ordersRepo.ts",
+        "changeKind": "modified",
+        "snapshotScopes": [
+          "head"
+        ],
+        "impactedEntryPoints": [
+          {
+            "entryPoint": "src/ui/CheckoutPanel.tsx",
+            "entryPointKind": "zero_in_degree",
+            "snapshot": "head",
+            "distance": 1,
+            "witnessPath": [
+              "src/ui/CheckoutPanel.tsx",
+              "src/db/ordersRepo.ts"
+            ],
+            "witnessSteps": [
+              {
+                "from": "src/ui/CheckoutPanel.tsx",
+                "to": "src/db/ordersRepo.ts",
+                "span": {
+                  "byteStart": 48,
+                  "byteEnd": 93,
+                  "utf16Start": 48,
+                  "utf16End": 93,
+                  "startLine": 2,
+                  "startCol": 1,
+                  "endLine": 2,
+                  "endCol": 46
+                },
+                "specifier": "@db/ordersRepo"
+              }
+            ],
+            "declaredOwners": []
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "changedModule": "src/ui/CheckoutPanel.tsx",
+        "changeKind": "modified",
+        "snapshotScopes": [
+          "head"
+        ],
+        "impactedEntryPoints": [
+          {
+            "entryPoint": "src/ui/CheckoutPanel.tsx",
+            "entryPointKind": "zero_in_degree",
+            "snapshot": "head",
+            "distance": 0,
+            "witnessPath": [
+              "src/ui/CheckoutPanel.tsx"
+            ],
+            "witnessSteps": [],
+            "declaredOwners": []
+          }
+        ],
+        "truncated": false
+      }
+    ]
+  },
+  "sources": {
+    "ac96b3a47d3324a477788ca0219674919849c3ed:src/api/checkout.ts": "import { insertOrder, type OrderRecord } from '@db/ordersRepo';\n\nexport function submitCheckout(totalCents: number): OrderRecord {\n  return insertOrder(totalCents);\n}\n",
+    "ac96b3a47d3324a477788ca0219674919849c3ed:src/db/ordersRepo.ts": "export interface OrderRecord {\n  id: string;\n  totalCents: number;\n}\n\nexport function insertOrder(totalCents: number): OrderRecord {\n  return { id: 'ord_001', totalCents };\n}\n",
+    "ac96b3a47d3324a477788ca0219674919849c3ed:src/ui/CheckoutPanel.tsx": "import { submitCheckout } from '@api/checkout';\n\nexport function CheckoutPanel({ totalCents }: { totalCents: number }) {\n  const handlePay = () => submitCheckout(totalCents);\n  return { label: \"Pay now\", onClick: handlePay };\n}\n",
+    "f5f78341aa35f7f481aa5de3e7eff94c9239f830:src/api/checkout.ts": "import { insertOrder, type OrderRecord } from '@db/ordersRepo';\n\nexport function submitCheckout(totalCents: number): OrderRecord {\n  return insertOrder(totalCents);\n}\n",
+    "f5f78341aa35f7f481aa5de3e7eff94c9239f830:src/db/ordersRepo.ts": "export interface OrderRecord {\n  id: string;\n  totalCents: number;\n}\n\nexport function insertOrder(totalCents: number): OrderRecord {\n  return { id: 'ord_001', totalCents };\n}\n",
+    "f5f78341aa35f7f481aa5de3e7eff94c9239f830:src/ui/CheckoutPanel.tsx": "import { submitCheckout } from '@api/checkout';\nimport { insertOrder } from '@db/ordersRepo';\n\nexport function CheckoutPanel({ totalCents }: { totalCents: number }) {\n  const handleQuickSave = () => insertOrder(totalCents);\n  const handlePay = () => submitCheckout(totalCents);\n  return { label: \"Pay now\", onClick: handlePay, onQuickSave: handleQuickSave };\n}\n"
+  }
+}

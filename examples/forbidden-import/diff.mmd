@@ -1,0 +1,18 @@
+%% RepoLab Diff: forbidden-import-repo (ac96b3a..f5f7834)
+flowchart LR
+  subgraph Legend["Legend (ac96b3a -> f5f7834)"]
+    direction LR
+    L_add["+ Added Edge"]:::addedNode
+    L_rem["- Removed Edge"]:::removedNode
+    L_viol["! Rule / Cycle Finding"]:::violNode
+  end
+  n_0_src_api_checkout_ts["src/api/checkout.ts"]
+  n_1_src_db_ordersRepo_ts["src/db/ordersRepo.ts"]
+  n_2_src_ui_CheckoutPanel_tsx["src/ui/CheckoutPanel.tsx"]
+  n_0_src_api_checkout_ts -->|"L1"| n_1_src_db_ordersRepo_ts
+  n_2_src_ui_CheckoutPanel_tsx -->|"L1"| n_0_src_api_checkout_ts
+  n_2_src_ui_CheckoutPanel_tsx ==>|"! WHY: Checkout UI imports the database layer directly. (src/ui/CheckoutPanel.tsx:2)"| n_1_src_db_ordersRepo_ts
+  classDef addedNode fill:#ecfdf5,stroke:#059669,color:#065f46
+  classDef removedNode fill:#fef2f2,stroke:#dc2626,color:#991b1b
+  classDef violNode fill:#fff1f2,stroke:#e11d48,color:#881337
+  linkStyle 2 stroke:#e11d48,stroke-width:3px

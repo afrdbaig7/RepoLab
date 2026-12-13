@@ -1,0 +1,885 @@
+{
+  "schemaVersion": "1.0.0",
+  "mode": "diff",
+  "analyzerVersion": "0.1.0",
+  "base": {
+    "schemaVersion": "1.0.0",
+    "meta": {
+      "commitId": "4dc1714097a829ab69ce7ed20f15057f6845ea6c",
+      "refName": "rev-base",
+      "repositoryName": "new-cycle-repo",
+      "originUrl": null,
+      "configFingerprint": "9b1960b2ee6f1248ca6dece31e9de974c0619758656863be7695717bd8dc2221",
+      "analyzerVersion": "0.1.0",
+      "completeness": "complete",
+      "completenessNotes": [],
+      "provenance": {
+        "intakeKind": "git",
+        "contentIdentity": "9671b1b29e22d0aad1dd5b88771452ee011f5d9bc07b78211a2ea02a46d4eaea",
+        "verifiedCommit": "4dc1714097a829ab69ce7ed20f15057f6845ea6c",
+        "repositoryUrl": null
+      },
+      "frameworksDetected": []
+    },
+    "modules": [
+      {
+        "id": "src/a.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "373c553a647ba537acd47c3792292e43b61ed3b2844560d4cd3dbb4d7f82b80f",
+        "lineCount": 8,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "DEFAULT_CURRENCY",
+            "kind": "const",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 47,
+              "byteEnd": 78,
+              "utf16Start": 47,
+              "utf16End": 78,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 3,
+              "endCol": 39
+            }
+          },
+          {
+            "name": "createInvoice",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 87,
+              "byteEnd": 171,
+              "utf16Start": 87,
+              "utf16End": 171,
+              "startLine": 5,
+              "startCol": 8,
+              "endLine": 7,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 0,
+        "outDegree": 1
+      },
+      {
+        "id": "src/b.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "ecdba56cafef8bcc74066df86639483fd3aeecf252798c3a89438eaf66a85683",
+        "lineCount": 6,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "summarizeCharge",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 49,
+              "byteEnd": 137,
+              "utf16Start": 49,
+              "utf16End": 137,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 5,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      },
+      {
+        "id": "src/c.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "9359a528e3ee4b582df1c174cdfef939addef023d3a295c045cbe2ca5fef46b3",
+        "lineCount": 4,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "formatLedgerEntry",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 7,
+              "byteEnd": 98,
+              "utf16Start": 7,
+              "utf16End": 98,
+              "startLine": 1,
+              "startCol": 8,
+              "endLine": 3,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "src/a.ts->src/b.ts",
+        "from": "src/a.ts",
+        "to": "src/b.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "./b",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "summarizeCharge"
+            ],
+            "sourcePath": "src/a.ts",
+            "contentHash": "373c553a647ba537acd47c3792292e43b61ed3b2844560d4cd3dbb4d7f82b80f",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 38,
+              "utf16Start": 0,
+              "utf16End": 38,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 39
+            },
+            "rawSnippet": "import { summarizeCharge } from './b';"
+          }
+        ]
+      },
+      {
+        "id": "src/b.ts->src/c.ts",
+        "from": "src/b.ts",
+        "to": "src/c.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "./c",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "formatLedgerEntry"
+            ],
+            "sourcePath": "src/b.ts",
+            "contentHash": "ecdba56cafef8bcc74066df86639483fd3aeecf252798c3a89438eaf66a85683",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 40,
+              "utf16Start": 0,
+              "utf16End": 40,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 41
+            },
+            "rawSnippet": "import { formatLedgerEntry } from './c';"
+          }
+        ]
+      }
+    ],
+    "unresolved": [],
+    "externals": [],
+    "excluded": [],
+    "cycles": [],
+    "stats": {
+      "moduleCount": 3,
+      "edgeCount": 2,
+      "unresolvedCount": 0,
+      "dynamicCount": 0,
+      "partialParseCount": 0,
+      "excludedCount": 0,
+      "externalPackageCount": 0,
+      "cycleGroupCount": 0
+    }
+  },
+  "head": {
+    "schemaVersion": "1.0.0",
+    "meta": {
+      "commitId": "d058ea35781d8d45f5bb069701a8a0b221316665",
+      "refName": "rev-head",
+      "repositoryName": "new-cycle-repo",
+      "originUrl": null,
+      "configFingerprint": "9b1960b2ee6f1248ca6dece31e9de974c0619758656863be7695717bd8dc2221",
+      "analyzerVersion": "0.1.0",
+      "completeness": "complete",
+      "completenessNotes": [],
+      "provenance": {
+        "intakeKind": "git",
+        "contentIdentity": "dd59aff6ffeea7f659812dc401beff186a4568bedf90dd2ed62621e5f9654589",
+        "verifiedCommit": "d058ea35781d8d45f5bb069701a8a0b221316665",
+        "repositoryUrl": null
+      },
+      "frameworksDetected": []
+    },
+    "modules": [
+      {
+        "id": "src/a.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "373c553a647ba537acd47c3792292e43b61ed3b2844560d4cd3dbb4d7f82b80f",
+        "lineCount": 8,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "DEFAULT_CURRENCY",
+            "kind": "const",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 47,
+              "byteEnd": 78,
+              "utf16Start": 47,
+              "utf16End": 78,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 3,
+              "endCol": 39
+            }
+          },
+          {
+            "name": "createInvoice",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 87,
+              "byteEnd": 171,
+              "utf16Start": 87,
+              "utf16End": 171,
+              "startLine": 5,
+              "startCol": 8,
+              "endLine": 7,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      },
+      {
+        "id": "src/b.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "ecdba56cafef8bcc74066df86639483fd3aeecf252798c3a89438eaf66a85683",
+        "lineCount": 6,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "summarizeCharge",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 49,
+              "byteEnd": 137,
+              "utf16Start": 49,
+              "utf16End": 137,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 5,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      },
+      {
+        "id": "src/c.ts",
+        "group": "src",
+        "language": "ts",
+        "contentHash": "c52e59270a474514beb674fa6cfe3d789bc5158816a1415a14876a3f5038f2ee",
+        "lineCount": 6,
+        "partialParse": false,
+        "exports": [
+          {
+            "name": "formatLedgerEntry",
+            "kind": "function",
+            "isTypeOnly": false,
+            "span": {
+              "byteStart": 48,
+              "byteEnd": 155,
+              "utf16Start": 48,
+              "utf16End": 155,
+              "startLine": 3,
+              "startCol": 8,
+              "endLine": 5,
+              "endCol": 2
+            }
+          }
+        ],
+        "diagnostics": [],
+        "frameworks": [],
+        "inDegree": 1,
+        "outDegree": 1
+      }
+    ],
+    "edges": [
+      {
+        "id": "src/a.ts->src/b.ts",
+        "from": "src/a.ts",
+        "to": "src/b.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "./b",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "summarizeCharge"
+            ],
+            "sourcePath": "src/a.ts",
+            "contentHash": "373c553a647ba537acd47c3792292e43b61ed3b2844560d4cd3dbb4d7f82b80f",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 38,
+              "utf16Start": 0,
+              "utf16End": 38,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 39
+            },
+            "rawSnippet": "import { summarizeCharge } from './b';"
+          }
+        ]
+      },
+      {
+        "id": "src/b.ts->src/c.ts",
+        "from": "src/b.ts",
+        "to": "src/c.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "./c",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "formatLedgerEntry"
+            ],
+            "sourcePath": "src/b.ts",
+            "contentHash": "ecdba56cafef8bcc74066df86639483fd3aeecf252798c3a89438eaf66a85683",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 40,
+              "utf16Start": 0,
+              "utf16End": 40,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 41
+            },
+            "rawSnippet": "import { formatLedgerEntry } from './c';"
+          }
+        ]
+      },
+      {
+        "id": "src/c.ts->src/a.ts",
+        "from": "src/c.ts",
+        "to": "src/a.ts",
+        "kinds": [
+          "import"
+        ],
+        "isTypeOnly": false,
+        "resolutionState": "resolved",
+        "evidence": [
+          {
+            "specifier": "./a",
+            "kind": "import",
+            "isTypeOnly": false,
+            "symbols": [
+              "DEFAULT_CURRENCY"
+            ],
+            "sourcePath": "src/c.ts",
+            "contentHash": "c52e59270a474514beb674fa6cfe3d789bc5158816a1415a14876a3f5038f2ee",
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 39,
+              "utf16Start": 0,
+              "utf16End": 39,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 40
+            },
+            "rawSnippet": "import { DEFAULT_CURRENCY } from './a';"
+          }
+        ]
+      }
+    ],
+    "unresolved": [],
+    "externals": [],
+    "excluded": [],
+    "cycles": [
+      {
+        "id": "cycle:src/a.ts|src/b.ts|src/c.ts",
+        "members": [
+          "src/a.ts",
+          "src/b.ts",
+          "src/c.ts"
+        ],
+        "isSelfLoop": false,
+        "witnessPath": [
+          "src/a.ts",
+          "src/b.ts",
+          "src/c.ts",
+          "src/a.ts"
+        ],
+        "witnessSteps": [
+          {
+            "from": "src/a.ts",
+            "to": "src/b.ts",
+            "isNewEdge": false,
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 38,
+              "utf16Start": 0,
+              "utf16End": 38,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 39
+            },
+            "specifier": "./b"
+          },
+          {
+            "from": "src/b.ts",
+            "to": "src/c.ts",
+            "isNewEdge": false,
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 40,
+              "utf16Start": 0,
+              "utf16End": 40,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 41
+            },
+            "specifier": "./c"
+          },
+          {
+            "from": "src/c.ts",
+            "to": "src/a.ts",
+            "isNewEdge": false,
+            "span": {
+              "byteStart": 0,
+              "byteEnd": 39,
+              "utf16Start": 0,
+              "utf16End": 39,
+              "startLine": 1,
+              "startCol": 1,
+              "endLine": 1,
+              "endCol": 40
+            },
+            "specifier": "./a"
+          }
+        ]
+      }
+    ],
+    "stats": {
+      "moduleCount": 3,
+      "edgeCount": 3,
+      "unresolvedCount": 0,
+      "dynamicCount": 0,
+      "partialParseCount": 0,
+      "excludedCount": 0,
+      "externalPackageCount": 0,
+      "cycleGroupCount": 1
+    }
+  },
+  "renames": [],
+  "ambiguousRenames": [],
+  "moduleChanges": [
+    {
+      "id": "src/a.ts",
+      "change": "modified",
+      "contentChanged": false,
+      "edgesChanged": true,
+      "basePath": "src/a.ts",
+      "headPath": "src/a.ts"
+    },
+    {
+      "id": "src/c.ts",
+      "change": "modified",
+      "contentChanged": true,
+      "edgesChanged": true,
+      "basePath": "src/c.ts",
+      "headPath": "src/c.ts"
+    }
+  ],
+  "addedEdges": [
+    {
+      "id": "src/c.ts->src/a.ts",
+      "from": "src/c.ts",
+      "to": "src/a.ts",
+      "change": "added",
+      "kinds": [
+        "import"
+      ],
+      "isTypeOnly": false,
+      "evidence": [
+        {
+          "specifier": "./a",
+          "kind": "import",
+          "isTypeOnly": false,
+          "symbols": [
+            "DEFAULT_CURRENCY"
+          ],
+          "sourcePath": "src/c.ts",
+          "contentHash": "c52e59270a474514beb674fa6cfe3d789bc5158816a1415a14876a3f5038f2ee",
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 39,
+            "utf16Start": 0,
+            "utf16End": 39,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 40
+          },
+          "rawSnippet": "import { DEFAULT_CURRENCY } from './a';"
+        }
+      ]
+    }
+  ],
+  "removedEdges": [],
+  "cycleDiffs": [
+    {
+      "id": "cycle:src/a.ts|src/b.ts|src/c.ts",
+      "classification": "new",
+      "members": [
+        "src/a.ts",
+        "src/b.ts",
+        "src/c.ts"
+      ],
+      "isSelfLoop": false,
+      "witnessPath": [
+        "src/c.ts",
+        "src/a.ts",
+        "src/b.ts",
+        "src/c.ts"
+      ],
+      "witnessSteps": [
+        {
+          "from": "src/c.ts",
+          "to": "src/a.ts",
+          "isNewEdge": true,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 39,
+            "utf16Start": 0,
+            "utf16End": 39,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 40
+          },
+          "specifier": "./a"
+        },
+        {
+          "from": "src/a.ts",
+          "to": "src/b.ts",
+          "isNewEdge": false,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 38,
+            "utf16Start": 0,
+            "utf16End": 38,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 39
+          },
+          "specifier": "./b"
+        },
+        {
+          "from": "src/b.ts",
+          "to": "src/c.ts",
+          "isNewEdge": false,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 40,
+            "utf16Start": 0,
+            "utf16End": 40,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 41
+          },
+          "specifier": "./c"
+        }
+      ],
+      "closingEdge": {
+        "from": "src/c.ts",
+        "to": "src/a.ts",
+        "isNewEdge": true,
+        "span": {
+          "byteStart": 0,
+          "byteEnd": 39,
+          "utf16Start": 0,
+          "utf16End": 39,
+          "startLine": 1,
+          "startCol": 1,
+          "endLine": 1,
+          "endCol": 40
+        },
+        "specifier": "./a"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "finding:no-new-cycles:cycle:src/a.ts|src/b.ts|src/c.ts",
+      "fingerprint": "fb1c23df712e58453be7602b6a0c277f691a6e7f241f9a9e43c162090b11e8e6",
+      "ruleId": "no-new-cycles",
+      "ruleType": "no_new_cycles",
+      "status": "new",
+      "severity": "blocking",
+      "evidence": "confirmed",
+      "evidenceNotes": [],
+      "origin": "approved_rule",
+      "disposition": "none",
+      "matchedIgnoreId": null,
+      "mode": "evaluated",
+      "shortWhy": "c.ts now imports a.ts, closing a.ts → b.ts → c.ts → a.ts.",
+      "explanation": "[no-new-cycles] c.ts now imports a.ts, closing a.ts → b.ts → c.ts → a.ts. (src/c.ts:1)",
+      "edgeId": "src/c.ts->src/a.ts",
+      "from": "src/c.ts",
+      "to": "src/a.ts",
+      "cycleId": "cycle:src/a.ts|src/b.ts|src/c.ts",
+      "cycleWitness": [
+        {
+          "from": "src/c.ts",
+          "to": "src/a.ts",
+          "isNewEdge": true,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 39,
+            "utf16Start": 0,
+            "utf16End": 39,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 40
+          },
+          "specifier": "./a"
+        },
+        {
+          "from": "src/a.ts",
+          "to": "src/b.ts",
+          "isNewEdge": false,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 38,
+            "utf16Start": 0,
+            "utf16End": 38,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 39
+          },
+          "specifier": "./b"
+        },
+        {
+          "from": "src/b.ts",
+          "to": "src/c.ts",
+          "isNewEdge": false,
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 40,
+            "utf16Start": 0,
+            "utf16End": 40,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 41
+          },
+          "specifier": "./c"
+        }
+      ],
+      "sourceRefs": [
+        {
+          "file": "src/c.ts",
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 39,
+            "utf16Start": 0,
+            "utf16End": 39,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 40
+          },
+          "label": "imports './a' -> src/a.ts"
+        },
+        {
+          "file": "src/a.ts",
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 38,
+            "utf16Start": 0,
+            "utf16End": 38,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 39
+          },
+          "label": "imports './b' -> src/b.ts"
+        },
+        {
+          "file": "src/b.ts",
+          "span": {
+            "byteStart": 0,
+            "byteEnd": 40,
+            "utf16Start": 0,
+            "utf16End": 40,
+            "startLine": 1,
+            "startCol": 1,
+            "endLine": 1,
+            "endCol": 41
+          },
+          "label": "imports './c' -> src/c.ts"
+        }
+      ]
+    }
+  ],
+  "rulesEvaluated": [
+    {
+      "type": "no_new_cycles",
+      "id": "no-new-cycles",
+      "severity": "blocking",
+      "includeTypeOnly": false,
+      "reason": null,
+      "description": null
+    }
+  ],
+  "stats": {
+    "addedModules": 0,
+    "removedModules": 0,
+    "modifiedModules": 2,
+    "addedEdges": 1,
+    "removedEdges": 0,
+    "unchangedEdges": 2,
+    "newCycles": 1,
+    "existingCycles": 0,
+    "resolvedCycles": 0,
+    "newFindings": 1,
+    "existingFindings": 0,
+    "resolvedFindings": 0,
+    "baselinedFindings": 0,
+    "ignoredFindings": 0,
+    "expiredIgnoredFindings": 0,
+    "blockingNewFindings": 1,
+    "advisoryFindings": 0,
+    "incompleteFindings": 0
+  },
+  "completeness": "complete",
+  "completenessNotes": [],
+  "policy": {
+    "policyRevision": "4dc1714097a829ab69ce7ed20f15057f6845ea6c",
+    "policyFingerprint": "018bba04843983985648ecdb436e4995503d4c92c2c77a1ec12adf98bee046de",
+    "enforce": false,
+    "strictIncomplete": false,
+    "baselineStatus": "none",
+    "baselineRevision": null,
+    "baselineNote": null,
+    "proposedPolicyChanges": [],
+    "ignoreEvaluations": [],
+    "policyPassed": true,
+    "exitCode": 0
+  },
+  "ownership": {
+    "sourceFile": null,
+    "policyRevision": "4dc1714097a829ab69ce7ed20f15057f6845ea6c",
+    "uniqueOwners": [],
+    "coverageNotes": [
+      "Declared owners from CODEOWNERS are static path declarations and do not represent live GitHub reviewer assignment or repository permissions.",
+      "No CODEOWNERS file found in .github/CODEOWNERS, CODEOWNERS, or docs/CODEOWNERS at the policy revision."
+    ],
+    "modules": {
+      "src/a.ts": {
+        "moduleId": "src/a.ts",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      },
+      "src/b.ts": {
+        "moduleId": "src/b.ts",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      },
+      "src/c.ts": {
+        "moduleId": "src/c.ts",
+        "declaredOwners": [],
+        "matchedPattern": null,
+        "sourceFile": null,
+        "sourceLine": null,
+        "status": "unmatched"
+      }
+    }
+  },
+  "blastRadius": {
+    "label": "Potential static impact (import-graph reachability; runtime execution not observed)",
+    "completeness": "complete",
+    "unresolvedCount": 0,
+    "dynamicCount": 0,
+    "maxVisitedLimit": 2000,
+    "maxPathsPerModule": 50,
+    "truncatedAny": false,
+    "impacts": [
+      {
+        "changedModule": "src/a.ts",
+        "changeKind": "modified",
+        "snapshotScopes": [],
+        "impactedEntryPoints": [],
+        "truncated": false
+      },
+      {
+        "changedModule": "src/c.ts",
+        "changeKind": "modified",
+        "snapshotScopes": [],
+        "impactedEntryPoints": [],
+        "truncated": false
+      }
+    ]
+  },
+  "sources": {
+    "4dc1714097a829ab69ce7ed20f15057f6845ea6c:src/a.ts": "import { summarizeCharge } from './b';\n\nexport const DEFAULT_CURRENCY = \"USD\";\n\nexport function createInvoice(amount: number): string {\n  return summarizeCharge(amount);\n}\n",
+    "4dc1714097a829ab69ce7ed20f15057f6845ea6c:src/b.ts": "import { formatLedgerEntry } from './c';\n\nexport function summarizeCharge(amount: number): string {\n  return formatLedgerEntry(amount);\n}\n",
+    "4dc1714097a829ab69ce7ed20f15057f6845ea6c:src/c.ts": "export function formatLedgerEntry(amount: number): string {\n  return `USD ${amount.toFixed(2)}`;\n}\n",
+    "d058ea35781d8d45f5bb069701a8a0b221316665:src/a.ts": "import { summarizeCharge } from './b';\n\nexport const DEFAULT_CURRENCY = \"USD\";\n\nexport function createInvoice(amount: number): string {\n  return summarizeCharge(amount);\n}\n",
+    "d058ea35781d8d45f5bb069701a8a0b221316665:src/b.ts": "import { formatLedgerEntry } from './c';\n\nexport function summarizeCharge(amount: number): string {\n  return formatLedgerEntry(amount);\n}\n",
+    "d058ea35781d8d45f5bb069701a8a0b221316665:src/c.ts": "import { DEFAULT_CURRENCY } from './a';\n\nexport function formatLedgerEntry(amount: number): string {\n  return `${DEFAULT_CURRENCY} ${amount.toFixed(2)}`;\n}\n"
+  }
+}
