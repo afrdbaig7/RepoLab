@@ -1,0 +1,8 @@
+version: "1"
+ignores:
+  - id: allow-legacy-checkout-bridge
+    ruleId: no-ui-to-db
+    from: "src/ui/LegacyCheckout.tsx"
+    to: "src/db/ordersRepo.ts"
+    reason: "Temporary migration bridge tracked for removal in v0.3"
+    expires: "2026-12-31"

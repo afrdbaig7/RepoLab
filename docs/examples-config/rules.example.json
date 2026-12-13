@@ -1,0 +1,22 @@
+{
+  "version": "1",
+  "rules": [
+    {
+      "id": "no-ui-to-db",
+      "type": "forbid_import",
+      "from": ["src/ui/**"],
+      "to": ["src/db/**"],
+      "severity": "blocking",
+      "includeTypeOnly": false,
+      "reason": "UI modules must not import database modules directly.",
+      "description": "Route data access through src/api/* so boundaries remain testable."
+    },
+    {
+      "id": "no-new-cycles",
+      "type": "no_new_cycles",
+      "severity": "blocking",
+      "includeTypeOnly": false,
+      "reason": "New dependency cycle introduced."
+    }
+  ]
+}
