@@ -1,0 +1,12 @@
+node_modules/
+target/
+packages/*/dist/
+packages/repolab/native/
+packages/repolab/viewer-dist/
+*.tgz
+repolab-report/
+.tmp/
+packages/repolab-py/build/
+packages/repolab-py/*.egg-info/
+__pycache__/
+*.pyc
