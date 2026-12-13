@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/repolab-core",
+    "crates/repolab-node",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/repolab-dev/repolab"
+description = "RepoLab deterministic repository architecture analyzer"

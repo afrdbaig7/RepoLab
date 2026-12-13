@@ -1,0 +1,18 @@
+{
+  "name": "repolab-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/repolab",
+    "packages/viewer"
+  ],
+  "scripts": {
+    "build:native": "npm --workspace=packages/repolab run build:native",
+    "build:viewer": "npm --workspace=packages/viewer run build",
+    "build:cli": "npm --workspace=packages/repolab run build",
+    "build": "npm run build:native && npm run build:viewer && npm run build:cli",
+    "test:rust": "cargo test --workspace",
+    "test:node": "npm --workspace=packages/repolab test",
+    "test": "npm run test:rust && npm run test:node"
+  }
+}
