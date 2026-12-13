@@ -1,0 +1,133 @@
+import type { DiffReport } from '../types';
+
+function escapeMarkdownText(text: string): string {
+  return text
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/@/g, '@\u200B')
+    .replace(/([\\`*_{}\[\]()#+\-!|<>])/g, '\\$1')
+    .trim();
+}
+
+function formatSafeOwnerCode(owner: string): string {
+  return `\`${owner.replace(/`/g, "'")}\``;
+}
+
+function formatSourceLink(
+  file: string,
+  line: number | undefined,
+  originUrl: string | null | undefined,
+  commitId: string,
+): string {
+  const label = line ? `${file}:${line}` : file;
+  if (originUrl && originUrl.includes('github.com')) {
+    const cleanBase = originUrl.replace(/\/$/, '');
+    const cleanFile = file.replace(/^\/+/, '');
+    const anchor = line ? `#L${line}` : '';
+    return `[\`${label}\`](${cleanBase}/blob/${commitId}/${cleanFile}${anchor})`;
+  }
+  return `\`${label}\``;
+}
+
+export function buildPrCommentMarkdown(report: DiffReport): string {
+  const baseShort = report.base.meta.commitId.slice(0, 7);
+  const headShort = report.head.meta.commitId.slice(0, 7);
+  const polShort = report.policy?.policyRevision
+    ? report.policy.policyRevision.slice(0, 7)
+    : baseShort;
+  const originUrl = report.head.meta.originUrl ?? report.base.meta.originUrl;
+
+  const lines: string[] = [
+    `### RepoLab Architecture Review (${escapeMarkdownText(report.head.meta.repositoryName)})`,
+    '',
+    `- **Compared revisions:** \`${baseShort}\` (\`${report.base.meta.refName.replace(/`/g, "'")}\`) → \`${headShort}\` (\`${report.head.meta.refName.replace(/`/g, "'")}\`)`,
+    `- **Trusted policy revision:** \`${polShort}\` | **Completeness:** \`${report.completeness}\``,
+    '',
+  ];
+
+  const activeFindings = report.findings.filter(
+    (f) => f.status !== 'resolved' && f.disposition !== 'baselined' && f.disposition !== 'ignored',
+  );
+  lines.push('#### Rule Findings', '');
+  if (activeFindings.length > 0) {
+    for (const f of activeFindings) {
+      const sev = (f.severity ?? 'blocking') === 'blocking' ? 'Blocking' : 'Worth a look';
+      const refs = f.sourceRefs
+        .map((r) => formatSourceLink(r.file, r.span?.startLine, originUrl, report.head.meta.commitId))
+        .join(', ');
+      lines.push(
+        `- **[\`${f.ruleId.replace(/`/g, "'")}\`]** (${sev}, \`${f.evidence ?? 'confirmed'}\`): ${escapeMarkdownText(f.shortWhy)} (${refs})`,
+      );
+    }
+  } else {
+    lines.push('- No new unsuppressed rule violations.');
+  }
+  lines.push('');
+
+  if (report.addedEdges.length > 0 || report.removedEdges.length > 0) {
+    lines.push('#### Changed Dependencies', '');
+    for (const e of report.addedEdges.slice(0, 20)) {
+      const ev = e.evidence[0];
+      const loc = ev
+        ? formatSourceLink(ev.sourcePath, ev.span.startLine, originUrl, report.head.meta.commitId)
+        : `\`${e.from}\``;
+      lines.push(`- **+** \`${e.from}\` → \`${e.to}\` (${loc})`);
+    }
+    for (const e of report.removedEdges.slice(0, 20)) {
+      const ev = e.evidence[0];
+      const loc = ev
+        ? formatSourceLink(ev.sourcePath, ev.span.startLine, originUrl, report.base.meta.commitId)
+        : `\`${e.from}\``;
+      lines.push(`- **-** \`${e.from}\` → \`${e.to}\` (removed from ${loc})`);
+    }
+    lines.push('');
+  }
+
+  if (report.ownership?.sourceFile) {
+    const touchedOwners = new Set<string>();
+    for (const mc of report.moduleChanges) {
+      const mo = report.ownership.modules[mc.id];
+      if (mo) {
+        for (const o of mo.declaredOwners) touchedOwners.add(o);
+      }
+    }
+    lines.push(
+      `#### Declared Owners (\`${report.ownership.sourceFile}\`, static path match)`,
+      '',
+      touchedOwners.size > 0
+        ? `- Touched modules declare owners: ${Array.from(touchedOwners).sort().map(formatSafeOwnerCode).join(', ')}`
+        : '- Touched modules have no matching CODEOWNERS rule (`unmatched`).',
+      '',
+    );
+  }
+
+  if (report.blastRadius) {
+    const allHits = report.blastRadius.impacts.flatMap((imp) =>
+      imp.impactedEntryPoints.map((hit) => ({ changed: imp.changedModule, hit })),
+    );
+    lines.push('#### Potential Static Blast Radius', '');
+    lines.push(
+      `_${escapeMarkdownText(report.blastRadius.label)} · Unresolved: ${report.blastRadius.unresolvedCount}, Dynamic: ${report.blastRadius.dynamicCount}_`,
+      '',
+    );
+    if (allHits.length === 0) {
+      lines.push('- No impacted entry points found in static graph.', '');
+    } else {
+      for (const item of allHits.slice(0, 12)) {
+        const epOwners =
+          item.hit.declaredOwners.length > 0
+            ? ` (owners: ${item.hit.declaredOwners.map(formatSafeOwnerCode).join(', ')})`
+            : '';
+        lines.push(
+          `- \`${item.hit.entryPoint}\` (${item.hit.snapshot}, distance ${item.hit.distance})${epOwners}: \`${item.hit.witnessPath.join(' → ')}\``,
+        );
+      }
+      lines.push('');
+    }
+  }
+
+  lines.push(
+    `<sub>Generated by RepoLab \`repolab-core v${report.analyzerVersion}\`. Human chooses where to paste.</sub>`,
+    '',
+  );
+  return lines.join('\n');
+}
