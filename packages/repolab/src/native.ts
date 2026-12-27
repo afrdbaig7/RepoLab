@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import type { FileExtraction } from './types.js';
 
 export interface NativeBinding {
+  evaluateBlackoutJson(snapshotJson: string, requestJson: string): string;
   engineVersion(): string;
   extractImports(files: Array<{ path: string; content: string }>): FileExtraction[];
   buildSnapshotGraphJson(

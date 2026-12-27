@@ -1,10 +1,4 @@
-import type {
-  ExcludedFile,
-  GraphEdge,
-  ModuleNode,
-  RepoLabReport,
-  SnapshotGraph,
-} from './types.js';
+import type { ExcludedFile, GraphEdge, ModuleNode, RepoLabReport, SnapshotGraph } from './types.js';
 
 export interface ContextPackSelection {
   files?: string[];
@@ -119,7 +113,7 @@ export function buildContextPack(
   selection: ContextPackSelection = {},
 ): ContextPackResult {
   const snapshot = getReportSnapshot(report);
-  const tokenBudget = Math.max(32, selection.tokenBudget ?? 8000);
+  const tokenBudget = Math.max(32, Math.floor(Number(selection.tokenBudget) || 8000));
   const depth = Math.max(0, Math.min(4, selection.neighborhoodDepth ?? 1));
   const direction = selection.direction ?? 'both';
 
@@ -171,7 +165,9 @@ export function buildContextPack(
   }
 
   // Deterministic default selection if user requested an overview context pack without explicit filters.
-  if (reasonsByFile.size === 0) {
+  const explicit =
+    selection.files?.length || normalizedFolders.length || symbolTargets.size || selection.focusFile;
+  if (!explicit) {
     const ranked = [...snapshot.modules].sort((a, b) => {
       const fwA = a.frameworks?.length ? 1 : 0;
       const fwB = b.frameworks?.length ? 1 : 0;
@@ -186,15 +182,17 @@ export function buildContextPack(
     }
   }
 
-  const orderedFiles = Array.from(reasonsByFile.keys()).sort((a, b) => {
-    const focus = selection.focusFile ? normalizePathFilter(selection.focusFile) : '';
-    if (a === focus) return -1;
-    if (b === focus) return 1;
-    const isFileA = reasonsByFile.get(a)?.has('file') ? 0 : 1;
-    const isFileB = reasonsByFile.get(b)?.has('file') ? 0 : 1;
-    if (isFileA !== isFileB) return isFileA - isFileB;
-    return a.localeCompare(b);
-  });
+  const orderedFiles = Array.from(reasonsByFile.keys());
+  if (explicit)
+    orderedFiles.sort((a, b) => {
+      const focus = selection.focusFile ? normalizePathFilter(selection.focusFile) : '';
+      if (a === focus) return -1;
+      if (b === focus) return 1;
+      const isFileA = reasonsByFile.get(a)?.has('file') ? 0 : 1;
+      const isFileB = reasonsByFile.get(b)?.has('file') ? 0 : 1;
+      if (isFileA !== isFileB) return isFileA - isFileB;
+      return a.localeCompare(b);
+    });
 
   const selectedSet = new Set(orderedFiles);
   const relationships: ContextRelationship[] = snapshot.edges
@@ -215,141 +213,96 @@ export function buildContextPack(
     })
     .sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 
-  const headerReserveTokens = Math.min(
-    Math.floor(tokenBudget * 0.35),
-    120 + relationships.length * 14,
-  );
-  let remainingTokens = Math.max(16, tokenBudget - headerReserveTokens);
-  let anyTruncated = false;
+  const normalizedFilesSet = new Set((selection.files ?? []).map(normalizePathFilter));
+  const excludedMatches = snapshot.excluded.filter((ex) => {
+    if (normalizedFilesSet.has(ex.path)) return true;
+    return normalizedFolders.some((folder) => ex.path === folder || ex.path.startsWith(folder + '/'));
+  });
 
+  // Budget the entire Markdown including headings, relationships and fences.
+  // Keep the full relationship and exclusion inventories in the JSON manifest.
+  const limit = tokenBudget * 4;
+  let markdown = '';
+  let anyTruncated = false;
+  function append(text: string, ceiling = limit) {
+    if (markdown.length + text.length > ceiling) {
+      anyTruncated = true;
+      return false;
+    }
+    markdown += text;
+    return true;
+  }
+
+  const metaLimit = Math.floor(limit * 0.4);
+  append(`# RepoLab Context Pack: ${snapshot.meta.repositoryName}\n\n`, metaLimit);
+  append(`- Ref: ${snapshot.meta.refName}\n- Commit / Identity: ${snapshot.meta.commitId}\n`, metaLimit);
+  if (snapshot.meta.provenance?.contentIdentity) {
+    append(`- Content SHA-256: ${snapshot.meta.provenance.contentIdentity}\n`, metaLimit);
+  }
+  append(
+    `- Snapshot exclusions: ${snapshot.excluded.length} total, ${excludedMatches.length} matched\n`,
+    metaLimit,
+  );
+  for (const ex of excludedMatches) {
+    if (!append(`- \`${ex.path}\` (${ex.reason})\n`, metaLimit / 2)) break;
+  }
+  if (relationships.length && append('\n## Selected Relationships\n', metaLimit)) {
+    for (const rel of relationships) {
+      const lines = rel.evidenceLines.map((n) => 'L' + n).join(', ');
+      if (
+        !append(
+          `- [${rel.boundary}] \`${rel.from}\` -> \`${rel.to}\` (${rel.kinds.join(', ')}; ${lines})\n`,
+          metaLimit,
+        )
+      )
+        break;
+    }
+  }
+  append('\n## Source Excerpts\n');
   const entries: ContextModuleEntry[] = [];
   for (const filePath of orderedFiles) {
     const mod = moduleById.get(filePath)!;
-    const rawSource = getSourceText(report, filePath) ?? '';
-    const lines = rawSource.split(/\r?\n/);
-    const numberedLines = lines.map((line, idx) => `${idx + 1}: ${line}`);
-    const fullText = numberedLines.join('\n');
-    const fullTokens = estimateTokens(fullText);
-    const reasons = Array.from(reasonsByFile.get(filePath) ?? []).sort();
-
-    if (remainingTokens <= 24) {
-      anyTruncated = true;
-      entries.push({
-        path: filePath,
-        language: mod.language,
-        contentHash: mod.contentHash,
-        lineCount: mod.lineCount,
-        status: 'omitted',
-        includedLines: 0,
-        estimatedTokens: 0,
-        selectionReasons: reasons,
-        excerpt: '',
-      });
-      continue;
-    }
-
-    if (fullTokens <= remainingTokens) {
-      remainingTokens -= fullTokens;
-      entries.push({
-        path: filePath,
-        language: mod.language,
-        contentHash: mod.contentHash,
-        lineCount: mod.lineCount,
-        status: 'full',
-        includedLines: lines.length,
-        estimatedTokens: fullTokens,
-        selectionReasons: reasons,
-        excerpt: fullText,
-      });
-      continue;
-    }
-
-    // Truncate deterministically at line boundary.
-    anyTruncated = true;
-    const maxChars = remainingTokens * 4;
-    const keptLines: string[] = [];
-    let usedChars = 0;
-    for (const line of numberedLines) {
-      const nextChars = usedChars + line.length + 1;
-      if (nextChars > maxChars && keptLines.length > 0) break;
-      if (nextChars > maxChars) {
-        keptLines.push(line.slice(0, Math.max(1, maxChars)));
-        break;
-      }
-      keptLines.push(line);
-      usedChars = nextChars;
-    }
-    const excerpt = `${keptLines.join('\n')}\n... [truncated at ${keptLines.length}/${lines.length} lines due to token budget]`;
-    const excerptTokens = estimateTokens(excerpt);
-    remainingTokens = Math.max(0, remainingTokens - excerptTokens);
-    entries.push({
+    const entry: ContextModuleEntry = {
       path: filePath,
       language: mod.language,
       contentHash: mod.contentHash,
       lineCount: mod.lineCount,
-      status: 'truncated',
-      includedLines: keptLines.length,
-      estimatedTokens: excerptTokens,
-      selectionReasons: reasons,
-      excerpt,
-    });
-  }
-
-  const normalizedFilesSet = new Set((selection.files ?? []).map(normalizePathFilter));
-  const excludedMatches = snapshot.excluded.filter((ex) => {
-    if (normalizedFilesSet.has(ex.path)) return true;
-    return normalizedFolders.some((folder) => ex.path === folder || ex.path.startsWith(`${folder}/`));
-  });
-
-  const mdLines: string[] = [];
-  mdLines.push(`# RepoLab Context Pack: ${snapshot.meta.repositoryName}`);
-  mdLines.push('');
-  mdLines.push(`- **Ref**: \`${snapshot.meta.refName}\``);
-  mdLines.push(`- **Commit / Identity**: \`${snapshot.meta.commitId}\``);
-  if (snapshot.meta.provenance?.contentIdentity) {
-    mdLines.push(`- **Content SHA-256**: \`${snapshot.meta.provenance.contentIdentity}\``);
-  }
-  const usedModuleTokens = entries.reduce((sum, e) => sum + e.estimatedTokens, 0);
-  const totalEstimatedTokens = headerReserveTokens + usedModuleTokens;
-  mdLines.push(`- **Budget**: ~${totalEstimatedTokens} / ${tokenBudget} estimated tokens${anyTruncated ? ' (truncated)' : ''}`);
-  mdLines.push(`- **Snapshot Exclusions**: ${snapshot.excluded.length} total excluded files (${excludedMatches.length} matched selection filters)`);
-  mdLines.push('');
-
-  if (excludedMatches.length > 0) {
-    mdLines.push('## Excluded Matches');
-    for (const ex of excludedMatches) {
-      mdLines.push(`- \`${ex.path}\` (${ex.reason}): ${ex.detail ?? ''}`);
+      selectionReasons: [...reasonsByFile.get(filePath)!].sort(),
+      status: 'omitted',
+      includedLines: 0,
+      estimatedTokens: 0,
+      excerpt: '',
+    };
+    entries.push(entry);
+    const heading = '\n### `' + filePath + '`\n```' + mod.language + '\n';
+    const footer = '\n```\n';
+    const available = limit - markdown.length - heading.length - footer.length;
+    if (available < 12) {
+      anyTruncated = true;
+      continue;
     }
-    mdLines.push('');
-  }
-
-  mdLines.push('## Selected Relationships');
-  if (relationships.length === 0) {
-    mdLines.push('_No dependency edges connected the selected modules._');
-  } else {
-    for (const rel of relationships) {
-      const lineList = rel.evidenceLines.map((l) => `L${l}`).join(', ');
-      mdLines.push(
-        `- [${rel.boundary}] \`${rel.from}\` -> \`${rel.to}\` (${rel.kinds.join(', ')}; ${lineList || 'edge'})`,
-      );
+    const source = getSourceText(report, filePath) ?? '';
+    const lines = source.split(/\r?\n/);
+    entry.status = 'full';
+    for (const [i, line] of lines.entries()) {
+      const next = (i ? '\n' : '') + (i + 1) + ': ' + line;
+      if (entry.excerpt.length + next.length > available) {
+        entry.status = 'truncated';
+        anyTruncated = true;
+        if (!i) {
+          entry.excerpt = next.slice(0, available - 1) + '…';
+          entry.includedLines = 1;
+        }
+        break;
+      }
+      entry.excerpt += next;
+      entry.includedLines++;
     }
+    entry.estimatedTokens = estimateTokens(entry.excerpt);
+    append(heading + entry.excerpt + footer);
   }
-  mdLines.push('');
-
-  mdLines.push('## Source Excerpts');
-  for (const entry of entries) {
-    mdLines.push('');
-    mdLines.push(
-      `### \`${entry.path}\` (${entry.language}, ${entry.status}, lines ${entry.includedLines}/${entry.lineCount})`,
-    );
-    if (entry.status === 'omitted') {
-      mdLines.push('_Omitted due to token budget._');
-    } else {
-      mdLines.push('```' + entry.language);
-      mdLines.push(entry.excerpt);
-      mdLines.push('```');
-    }
-  }
+  if (anyTruncated) append('\n[Truncated to token budget]\n');
+  const totalEstimatedTokens = estimateTokens(markdown);
 
   const manifest: ContextPackManifest = {
     schemaVersion: 'repolab.context.v1',
@@ -371,7 +324,7 @@ export function buildContextPack(
 
   return {
     manifest,
-    markdown: mdLines.join('\n') + '\n',
+    markdown,
     entries,
   };
 }

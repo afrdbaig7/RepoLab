@@ -1,4 +1,6 @@
 export * from './types.js';
+export { evaluateBlackout, renderBlackoutBrief,
+  type BlackoutReport, type BlackoutRequest, type Simulation, type Diagnosis, type WaveNode } from './blackout.js';
 export { loadNativeBinding } from './native.js';
 export {
   analyzeOpen,
