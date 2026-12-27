@@ -1,5 +1,6 @@
 pub mod blackout;
 pub mod cycles;
+pub mod change_lab;
 pub mod diff;
 pub mod extract;
 pub mod framework;
