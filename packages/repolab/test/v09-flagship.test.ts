@@ -250,6 +250,32 @@ describe('RepoLab v0.9 flagship review, CI test evidence, source overlays, rule 
     expect(withRuntime.runtimeObservations[0].revisionMatched).toBe(true);
     expect(withRuntime.runtimeObservations[1].revisionMatched).toBe(false);
     expect(withRuntime.runtimeObservations[1].staleNote).toContain('differs from head');
+
+    // Verify CLI `repolab review --runtime-evidence` ingests runtime v2 output distinctly
+    const rtFile = path.join(makeTempDir('repolab-rt-cli-'), 'runtime-report.json');
+    writeFileSync(
+      rtFile,
+      JSON.stringify({
+        schemaVersion: 'repolab.runtime.v2',
+        commitId: diff.head.meta.commitId,
+        scenario: 'checkout-latency-fault',
+        toxiproxyEnabled: true,
+        baseline: { status: 'passed', durationMs: 11 },
+        faultOutcome: { faultType: 'downstream-latency-250ms', recovered: true, durationMs: 240 },
+      }),
+      'utf8',
+    );
+    const cliPath = path.resolve(__dirname, '../dist/cli.js');
+    const reviewCliOut = execFileSync(
+      process.execPath,
+      [cliPath, 'review', c1Base, c2Feature, '--repo', repoDir, '--runtime-evidence', rtFile],
+      { encoding: 'utf8', windowsHide: true },
+    );
+    const parsedCliReview = JSON.parse(reviewCliOut) as {
+      runtimeObservations: Array<{ origin: string; revisionMatched: boolean }>;
+    };
+    expect(parsedCliReview.runtimeObservations[0].origin).toBe('local_runtime_plugin');
+    expect(parsedCliReview.runtimeObservations[0].revisionMatched).toBe(true);
   });
 
   it('evaluates source patch overlays catching a second cycle regression, validates context & policy safety, and matches real rerun', () => {

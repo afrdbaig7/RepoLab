@@ -161,6 +161,13 @@ export function buildVideoStoryboard(
   };
 }
 
+// Scanning the entire Windows font collection for each frame can take minutes.
+const fontFiles = ['segoeui.ttf', 'segoeuib.ttf', 'consola.ttf'].map(file =>
+  path.join(process.env.WINDIR || 'C:/Windows', 'Fonts', file));
+const sceneFonts = process.platform === 'win32' && fontFiles.every(file => existsSync(file))
+  ? { loadSystemFonts: false, fontFiles, defaultFontFamily: 'Segoe UI', sansSerifFamily: 'Segoe UI', monospaceFamily: 'Consolas' }
+  : undefined;
+
 function renderScenePng(
   scene: VideoScene,
   width: number,
@@ -201,7 +208,7 @@ function renderScenePng(
     '</svg>',
   ].join('\n');
 
-  const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: width } });
+  const resvg = new Resvg(svg, { font: sceneFonts, fitTo: { mode: 'width', value: width } });
   return Buffer.from(resvg.render().asPng());
 }
 
@@ -222,6 +229,25 @@ function createSilentWavBuffer(durationSec: number, sampleRate = 16000): Buffer 
   buf.write('data', 36);
   buf.writeUInt32LE(dataBytes, 40);
   return buf;
+}
+
+async function synthesizeSpeech(text: string): Promise<Buffer> {
+  const eleven = process.env.ELEVENLABS_API_KEY;
+  const voice = encodeURIComponent(process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM');
+  const url = eleven
+    ? 'https://api.elevenlabs.io/v1/text-to-speech/' + voice
+    : 'https://api.openai.com/v1/audio/speech';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'audio/mpeg' };
+  if (eleven) headers['xi-api-key'] = eleven;
+  else headers.Authorization = 'Bearer ' + process.env.OPENAI_API_KEY;
+  const body = eleven ? { text, model_id: 'eleven_multilingual_v2' } : {
+    input: text, voice: 'alloy', model: process.env.REPOLAB_TTS_MODEL || 'gpt-4o-mini-tts', response_format: 'mp3',
+  };
+  const response = await fetch(url, {
+    method: 'POST', headers, body: JSON.stringify(body), redirect: 'error', signal: AbortSignal.timeout(45000),
+  });
+  if (!response.ok) throw new Error('Narration failed (HTTP ' + response.status + '). Check the configured speech provider.');
+  return Buffer.from(await response.arrayBuffer());
 }
 
 async function execFfmpeg(bin: string, args: string[], timeout: number): Promise<void> {
@@ -258,10 +284,11 @@ export async function renderExplainerVideos(options: {
   targetDurationSec?: number;
   ffmpegPath?: string;
   ttsTextOverride?: string;
+  silent?: boolean;
   allowSilentAudioFallback?: boolean;
 }): Promise<VideoRenderResult> {
   mkdirSync(options.outDir, { recursive: true });
-  const storyboard = buildVideoStoryboard(options.report, options.targetDurationSec ?? 60);
+  const storyboard = buildVideoStoryboard(options.report, Math.min(120, Math.max(40, Number(options.targetDurationSec) || 60)));
 
   const srtPath = path.join(options.outDir, 'captions.srt');
   const vttPath = path.join(options.outDir, 'captions.vtt');
@@ -288,7 +315,7 @@ export async function renderExplainerVideos(options: {
 
   const missing: string[] = [];
   const hasTtsKey = Boolean(process.env.ELEVENLABS_API_KEY || process.env.OPENAI_API_KEY);
-  if (!hasTtsKey && !options.allowSilentAudioFallback) {
+  if (!hasTtsKey && !options.silent && !options.allowSilentAudioFallback) {
     missing.push('TTS provider key (ELEVENLABS_API_KEY or OPENAI_API_KEY)');
   }
 
@@ -309,7 +336,31 @@ export async function renderExplainerVideos(options: {
   }
 
   const audioPath = path.join(options.outDir, 'narration.wav');
-  writeFileSync(audioPath, createSilentWavBuffer(storyboard.totalDurationSec));
+  try {
+    if (options.silent || !hasTtsKey) {
+      writeFileSync(audioPath, createSilentWavBuffer(storyboard.totalDurationSec));
+    } else {
+      // Align narration to the same scene boundaries used for SRT, VTT and frames.
+      const inputs: string[] = [];
+      const filters: string[] = [];
+      const segments: string[] = [];
+      const clips = options.ttsTextOverride
+        ? [{ narration: options.ttsTextOverride, startSec: 0, endSec: storyboard.totalDurationSec }]
+        : storyboard.scenes;
+      for (const [i, scene] of clips.entries()) {
+        const file = path.join(options.outDir, 'voice-' + i + '.mp3');
+        writeFileSync(file, await synthesizeSpeech(scene.narration));
+        inputs.push('-i', file);
+        filters.push(`[${i}:a]aresample=44100,apad,atrim=duration=${scene.endSec - scene.startSec},asetpts=PTS-STARTPTS[a${i}]`);
+        segments.push('[a' + i + ']');
+      }
+      filters.push(segments.join('') + 'concat=n=' + clips.length + ':v=0:a=1[voice]');
+      await execFfmpeg(ffmpegBin!, ['-y', ...inputs, '-filter_complex', filters.join(';'), '-map', '[voice]', audioPath], 60000);
+    }
+  } catch (err) {
+    return { status: 'error', storyboard, srtPath, vttPath, missingPrerequisites: [],
+      errorMessage: (err as Error).message };
+  }
 
   const perSceneSec = storyboard.totalDurationSec / Math.max(1, storyboard.scenes.length);
   const fpsInput = (1 / Math.max(1, perSceneSec)).toFixed(4);
@@ -325,6 +376,7 @@ export async function renderExplainerVideos(options: {
     const outFile = path.join(options.outDir, filename);
     const args = [
       '-y',
+      '-start_number', '1',
       '-framerate',
       fpsInput,
       '-i',
@@ -341,6 +393,7 @@ export async function renderExplainerVideos(options: {
       '24',
       '-c:a',
       'aac',
+      '-movflags', '+faststart',
       '-shortest',
       '-t',
       String(storyboard.totalDurationSec),

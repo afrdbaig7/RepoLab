@@ -12,14 +12,21 @@ import {
 import { generateRepoDocs, type RepoDocKind } from './ai-features.js';
 import { createEvidenceBundle } from './bundle.js';
 import { buildContextPack } from './context-pack.js';
-import { buildFlagshipReview, type CiTestEvidenceArtifact } from './flagship-review.js';
+import { evaluateChangeLab, importChangePlan, renderChangeBrief, type LabRequest } from './change-lab.js';
+import { evaluateWorkRadar, importRadarBoard, type WorkTask } from './work-radar.js';
+import { evaluateBlackout, renderBlackoutBrief, type BlackoutRequest } from './blackout.js';
+import {
+  attachRuntimePluginEvidence,
+  buildFlagshipReview,
+  type CiTestEvidenceArtifact,
+  type RuntimePluginEvidenceV2,
+} from './flagship-review.js';
 import { GraphGenerator } from './graph-generator.js';
 import { runStdioMcpServer } from './mcp.js';
 import { renderExplainerVideos } from './media.js';
 import { runSourcePatchOverlay } from './overlay.js';
 import { evaluateRuleExamples } from './rule-examples.js';
 import { loadRuleSet, validateRuleSet } from './rules-io.js';
-import { createIntakeService } from './service.js';
 import {
   buildRevisionTimeline,
   checkAgentContextDrift,
@@ -48,12 +55,27 @@ import { openUrlInBrowser, resolveViewerDistDir, startReportServer } from './ser
 import type { DiffReport, OpenReport } from './types.js';
 
 function printHelp(): void {
-  console.log(`RepoLab v0.2 — Deterministic Repository Explorer & Architecture Policy Check
+  console.log(`RepoLab v1.0 — Deterministic Repository Explorer, Policy Gate & Upgrade Check
 
 Usage:
+  repolab history [repo] --out history.json [--limit 6] [--ref HEAD] [--worktree] [--label name] [--previous history.json]
+  repolab capture --before http://localhost:3000 --out journey.json [--browser path]
+  repolab handoff journey.json --before URL --after URL --out report.json [--rollback] [--cut 2]
+  repolab rescue journey.json --before URL --out report.json [--after URL]
+  repolab proof journey.json --before URL --after URL --out report.json [--fixed URL]
   repolab open <local-path|zip-file|github-url> [--ref <git-ref>] [--out <directory>] [--port <port>] [--no-browser] [--no-serve]
   repolab serve [--host <127.0.0.1>] [--port <port>] [--db <sqlite-path>] [--allow-local]
+  repolab radar [<repo>] --tasks <tasks.json> [--document <board.json>] [--ref <ref>] [--include-type-only] [--json] [--out <file>]
+  repolab blackout [<repo>] [--origin <file> [--shield <file>] | --scenario <request.json>] [--ref <ref>] [--json] [--out <file>]
+  repolab plan [<repo>] --focus <file> [--boundary <file>] [--scenarios <plans.json>] [--document <plan.json>] [--ref <ref>] [--include-type-only] [--json] [--out <file>]
   repolab diff <base-ref> <head-ref> [options]
+  repolab review <base-ref> <head-ref> [--repo <path>] [--evidence <file>] [--runtime-evidence <file>] [--enforce] [--out <dir>]
+  repolab overlay <base-ref> <head-ref> --patch <unified-diff-file> [--repo <path>]
+  repolab rule-test [<local-repository>] [--rules <file>] [--head-rules <file>]
+  repolab bundle <base-ref> <head-ref> [--repo <path>] [--minimize] [--out <dir>]
+  repolab timeline <ref1,ref2,...> [--repo <path>]
+  repolab agent-map <base-ref> <head-ref> [--repo <path>] [--target AGENTS.md] [--write|--check]
+  repolab upgrade [<repo>] --package <pkg> --from <ver> --to <ver> [--from-pkg <dir>] [--to-pkg <dir>] [--out <dir>]
   repolab suggest-rules [<local-repository>] [--ref <git-ref>] [--rules <path>] [--out <file>] [--json]
   repolab baseline generate [<local-repository>] [--ref <git-ref>] [--rules <path>] [--out <file>] [--write]
   repolab readme generate [<local-repository>] [--ref <git-ref>] [--target <file>] [--asset <file>] [--write]
@@ -91,6 +113,8 @@ Exit Codes (with --enforce):
 }
 
 const BOOLEAN_FLAGS = new Set([
+  'worktree',
+  'rollback',
   'no-browser',
   'no-serve',
   'open',
@@ -101,6 +125,7 @@ const BOOLEAN_FLAGS = new Set([
   'json',
   'write',
   'allow-local',
+  'include-type-only',
 ]);
 
 function parseArgs(argv: string[]): { positionals: string[]; flags: Map<string, string | boolean> } {
@@ -231,8 +256,77 @@ async function main(): Promise<void> {
   }
 
   const cmd = positionals[0];
+  if (cmd === 'history') {
+    const { historyCommand } = await import('./history.js');
+    return historyCommand(positionals[1] ?? '.', flags);
+  }
+  if (['capture', 'handoff', 'rescue', 'proof'].includes(cmd)) {
+    const { browserCommand } = await import('./replay-browser.js');
+    return browserCommand(cmd, positionals[1], flags);
+  }
+
+  if (cmd === 'blackout') {
+    const scenario = flags.get('scenario');
+    if (scenario && (flags.has('origin') || flags.has('shield'))) throw new Error('Use --scenario alone or --origin with an optional --shield.');
+    const request: BlackoutRequest = typeof scenario === 'string'
+      ? JSON.parse(readFileSync(path.resolve(scenario), 'utf8'))
+      : { mode: 'simulate', origin: flags.get('origin') as string | undefined, shield: flags.get('shield') as string | undefined };
+    const result = evaluateBlackout(analyzeOpen({
+      repoPath: positionals[1] ?? '.',
+      refName: typeof flags.get('ref') === 'string' ? String(flags.get('ref')) : 'HEAD',
+    }), request);
+    const text = flags.get('json') ? JSON.stringify(result, null, 2) : renderBlackoutBrief(result);
+    if (typeof flags.get('out') === 'string') writeFileSync(path.resolve(String(flags.get('out'))), text, 'utf8');
+    else process.stdout.write(text);
+    return;
+  }
+
+  if (cmd === 'radar') {
+    const report = analyzeOpen({
+      repoPath: positionals[1] ?? '.',
+      refName: typeof flags.get('ref') === 'string' ? String(flags.get('ref')) : 'HEAD',
+    });
+    const boardFile = flags.get('document');
+    const tasksFile = flags.get('tasks');
+    if (typeof boardFile !== 'string' && typeof tasksFile !== 'string') throw new Error('Use --tasks <tasks.json> or --document <board.json>.');
+    const result = typeof boardFile === 'string'
+      ? importRadarBoard(report, JSON.parse(readFileSync(path.resolve(boardFile), 'utf8')))
+      : evaluateWorkRadar(report, {
+          tasks: JSON.parse(readFileSync(path.resolve(String(tasksFile)), 'utf8')) as WorkTask[],
+          includeTypeOnly: Boolean(flags.get('include-type-only')),
+        });
+    const text = flags.get('json') ? JSON.stringify(result, null, 2) : result.summary;
+    if (typeof flags.get('out') === 'string') writeFileSync(path.resolve(String(flags.get('out'))), text, 'utf8');
+    else process.stdout.write(text);
+    return;
+  }
+
+  if (cmd === 'plan') {
+    const report = analyzeOpen({
+      repoPath: positionals[1] ?? '.',
+      refName: typeof flags.get('ref') === 'string' ? String(flags.get('ref')) : 'HEAD',
+    });
+    const documentPath = flags.get('document');
+    const focusFile = flags.get('focus');
+    if (!documentPath && typeof focusFile !== 'string') throw new Error('Use --focus <file> or --document <plan.json>.');
+    const request: LabRequest = {
+      focusFile: String(focusFile),
+      boundaryFile: typeof flags.get('boundary') === 'string' ? String(flags.get('boundary')) : null,
+      includeTypeOnly: Boolean(flags.get('include-type-only')),
+      plans: typeof flags.get('scenarios') === 'string'
+        ? JSON.parse(readFileSync(path.resolve(String(flags.get('scenarios'))), 'utf8')) : [],
+    };
+    const result = typeof documentPath === 'string'
+      ? importChangePlan(report, JSON.parse(readFileSync(path.resolve(documentPath), 'utf8')))
+      : evaluateChangeLab(report, request);
+    const text = flags.get('json') ? JSON.stringify(result, null, 2) : renderChangeBrief(result);
+    if (typeof flags.get('out') === 'string') writeFileSync(path.resolve(String(flags.get('out'))), text, 'utf8');
+    else process.stdout.write(text);
+    return;
+  }
 
   if (cmd === 'serve') {
+    const { createIntakeService } = await import('./service.js');
     const host = typeof flags.get('host') === 'string' ? (flags.get('host') as string) : '127.0.0.1';
     const port = typeof flags.get('port') === 'string' ? Number(flags.get('port')) : 4180;
     const dbPath = typeof flags.get('db') === 'string' ? (flags.get('db') as string) : ':memory:';
@@ -647,26 +741,33 @@ async function main(): Promise<void> {
     const baseRef = positionals[1];
     const headRef = positionals[2];
     if (!baseRef || !headRef) {
-      throw new Error('Usage: repolab review <base-ref> <head-ref> [--repo <path>] [--evidence <file>] [--out <dir>]');
+      throw new Error('Usage: repolab review <base-ref> <head-ref> [--repo <path>] [--evidence <file>] [--runtime-evidence <file>] [--out <dir>]');
     }
     const repoPath = typeof flags.get('repo') === 'string' ? (flags.get('repo') as string) : '.';
     const evidencePath = typeof flags.get('evidence') === 'string' ? (flags.get('evidence') as string) : null;
+    const runtimeEvidencePath = typeof flags.get('runtime-evidence') === 'string' ? (flags.get('runtime-evidence') as string) : null;
     const outDir = typeof flags.get('out') === 'string' ? (flags.get('out') as string) : null;
-    const evidence: CiTestEvidenceArtifact[] = evidencePath
-      ? (JSON.parse(readFileSync(path.resolve(evidencePath), 'utf8')) as CiTestEvidenceArtifact | CiTestEvidenceArtifact[]) instanceof Array
-        ? (JSON.parse(readFileSync(path.resolve(evidencePath), 'utf8')) as CiTestEvidenceArtifact[])
-        : [JSON.parse(readFileSync(path.resolve(evidencePath), 'utf8')) as CiTestEvidenceArtifact]
-      : [];
+
+    const evidenceRaw = evidencePath ? JSON.parse(readFileSync(path.resolve(evidencePath), 'utf8')) : [];
+    const evidence: CiTestEvidenceArtifact[] = Array.isArray(evidenceRaw) ? evidenceRaw : [evidenceRaw];
 
     const diff = analyzeDiff({ repoPath, baseRef, headRef, enforce: Boolean(flags.get('enforce')) });
     const flagship = buildFlagshipReview(diff, evidence);
+
+    let finalReport: unknown = flagship;
+    if (runtimeEvidencePath) {
+      const rtRaw = JSON.parse(readFileSync(path.resolve(runtimeEvidencePath), 'utf8'));
+      const rtArr: RuntimePluginEvidenceV2[] = Array.isArray(rtRaw) ? rtRaw : [rtRaw];
+      finalReport = attachRuntimePluginEvidence(flagship, rtArr);
+    }
+
     if (outDir) {
       const absOut = path.resolve(outDir);
       mkdirSync(absOut, { recursive: true });
-      writeFileSync(path.join(absOut, 'flagship-review.json'), JSON.stringify(flagship, null, 2), 'utf8');
+      writeFileSync(path.join(absOut, 'flagship-review.json'), JSON.stringify(finalReport, null, 2), 'utf8');
       console.log(`Flagship review written to ${absOut}`);
     } else {
-      console.log(JSON.stringify(flagship, null, 2));
+      console.log(JSON.stringify(finalReport, null, 2));
     }
     return;
   }

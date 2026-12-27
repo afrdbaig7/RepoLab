@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline';
 import type { DatabaseSync } from 'node:sqlite';
 import { analyzeOpen } from './analyze.js';
-import { buildDeterministicDiagram } from './ai-features.js';
+import { buildDeterministicDiagram, type AiDiagramResult } from './ai-features.js';
 import { getReportSnapshot } from './context-pack.js';
 import { RepoLabToolkit } from './graph-toolkit.js';
 import type { OpenReport } from './types.js';
@@ -95,9 +95,9 @@ export const READ_ONLY_MCP_TOOLS: McpToolDefinition[] = [
 export function renderArchitectureMarkdown(
   report: OpenReport,
   videos: McpVideoMetadata[] = [],
+  diagram = buildDeterministicDiagram(report),
 ): string {
   const snapshot = getReportSnapshot(report);
-  const diagram = buildDeterministicDiagram(report);
   const lines: string[] = [
     `# ${snapshot.meta.repositoryName} — Architecture Map`,
     '',
@@ -161,6 +161,7 @@ export interface McpContextProvider {
     repo?: string;
     snapshotId?: string;
   }) => { id: string; visibility: 'public' | 'private'; report: OpenReport } | null;
+  getSavedDiagram?: (id: string) => AiDiagramResult | undefined;
   listPublishedVideos: (owner?: string, repo?: string, snapshotId?: string) => McpVideoMetadata[];
   localFallbackReport?: OpenReport | null;
 }
@@ -171,6 +172,11 @@ export function createSqliteMcpProvider(
 ): McpContextProvider {
   return {
     localFallbackReport,
+    getSavedDiagram: id => {
+      const row = db.prepare(`SELECT diagram_json FROM generated_diagrams JOIN snapshots ON snapshots.id = snapshot_id
+        WHERE visibility='public' AND snapshot_id = ?`).get(id) as { diagram_json: string } | undefined;
+      return row && JSON.parse(row.diagram_json);
+    },
     listPublishedMaps: (query = '', limit = 20) => {
       const rows = db
         .prepare(
@@ -341,9 +347,9 @@ export function handleMcpJsonRpc(
           },
         };
       }
-      const diagram = buildDeterministicDiagram(found.report);
+      const diagram = provider.getSavedDiagram?.(found.id) ?? buildDeterministicDiagram(found.report);
       const videos = provider.listPublishedVideos(undefined, undefined, found.id);
-      const markdown = renderArchitectureMarkdown(found.report, videos);
+      const markdown = renderArchitectureMarkdown(found.report, videos, diagram);
       return {
         jsonrpc: '2.0',
         id,

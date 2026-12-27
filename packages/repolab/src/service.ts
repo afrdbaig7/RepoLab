@@ -3,21 +3,29 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { createRequire } from 'node:module';
+import { Resvg } from '@resvg/resvg-js';
+import { drawDiagram } from './diagram.js';
+import { evaluateBlackout, renderBlackoutBrief, type BlackoutRequest } from './blackout.js';
 import multipart from '@fastify/multipart';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { analyzeGitHubRepo, analyzeLocalDirectory, analyzeOpen, analyzeZipArchive } from './analyze.js';
+import { analyzeGitHubRepo, analyzeLocalDirectory, analyzeOpen, analyzeZipArchive, buildOpenReportFromIntake } from './analyze.js';
 import {
+  buildDeterministicDiagram,
   chatWithRepository,
   checkDocsStaleness,
   generateAiDiagram,
   generateRepoDocs,
+  type AiDiagramResult,
   type ChatTurn,
   type RepoDocKind,
   type RepoDocsSnapshotIdentity,
 } from './ai-features.js';
 import { buildContextPack, type ContextPackSelection } from './context-pack.js';
+import { evaluateChangeLab, importChangePlan, planDocument, renderChangeBrief, type LabRequest } from './change-lab.js';
+import { evaluateWorkRadar, importRadarBoard, type RadarRequest } from './work-radar.js';
 import { renderStandaloneHtml } from './export.js';
-import { MAX_ZIP_ARCHIVE_BYTES, parseGitHubTarget } from './intake.js';
+import { MAX_ZIP_ARCHIVE_BYTES, parseGitHubTarget, buildSnapshotFromEntries } from './intake.js';
 import {
   createSqliteMcpProvider,
   handleMcpJsonRpc,
@@ -162,6 +170,10 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_snapshots_owner_repo ON snapshots(owner, repo, visibility);
+    CREATE TABLE IF NOT EXISTS generated_diagrams (
+      snapshot_id TEXT PRIMARY KEY REFERENCES snapshots(id) ON DELETE CASCADE,
+      diagram_json TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS videos (
       id TEXT PRIMARY KEY,
       snapshot_id TEXT NOT NULL,
@@ -205,8 +217,44 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
   );
   const viewerDir = resolveViewerDistDir();
   const viewerHtmlTemplate = readFileSync(path.join(viewerDir, 'index.html'), 'utf8');
+  // The screenshot stays in the browser. Serve only these exact OCR assets.
+  const resolve = createRequire(import.meta.url).resolve;
+  const ocrAssets = {
+    'tesseract.js': 'tesseract.js/dist/tesseract.min.js',
+    'worker.js': 'tesseract.js/dist/worker.min.js',
+    'core.js': 'tesseract.js-core/tesseract-core-lstm.wasm.js',
+    'eng.traineddata.gz': '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+  };
+  for (const [name, file] of Object.entries(ocrAssets)) {
+    app.get('/studio-ocr/' + name, async (_req, reply) => {
+      const asset = file.startsWith('tesseract.js-core/')
+        ? createRequire(resolve('tesseract.js')).resolve(file) : resolve(file);
+      return reply.type(name.endsWith('.js') ? 'application/javascript' : 'application/gzip')
+        .send(readFileSync(asset));
+    });
+  }
+
+  function studioPage(data: object, report?: OpenReport) {
+    const json = JSON.stringify(data).replace(/</g, '\\u003c');
+    const page = viewerHtmlTemplate.replace('</head>', () =>
+      `<script type="application/json" id="studio-data">${json}</script></head>`);
+    return report ? renderStandaloneHtml(report, page) : page;
+  }
+
+  function savedDiagram(id: string): AiDiagramResult | undefined {
+    const record = db.prepare('SELECT diagram_json FROM generated_diagrams WHERE snapshot_id=?')
+      .get(id) as { diagram_json: string } | undefined;
+    return record && JSON.parse(record.diagram_json);
+  }
+
+  function snapshotPage(row: StoredSnapshotRow) {
+    return studioPage({
+      page: 'workspace', id: row.id, visibility: row.visibility, owner: row.owner, repo: row.repo,
+    }, JSON.parse(row.report_json) as OpenReport);
+  }
 
   app.addHook('onSend', async (_req, reply) => {
+    reply.header('Cache-Control', 'private, no-store');
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'no-referrer');
   });
@@ -274,17 +322,24 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
   app.get('/api/snapshots', async (req) => {
     const callerToken = extractCallerSessionToken(req);
     const callerHash = callerToken ? sha256(callerToken) : null;
-    const rows = db
-      .prepare(
-        `SELECT id, visibility, owner, repo, ref_name, commit_id, content_identity, created_at
-         FROM snapshots
-         WHERE visibility = 'public' OR (visibility = 'private' AND session_hash = ?)
-         ORDER BY created_at DESC
-         LIMIT 50`,
-      )
-      .all(callerHash ?? '__never_match__') as Array<Omit<StoredSnapshotRow, 'report_json' | 'session_hash'>>;
-
-    return { snapshots: rows };
+    const query = req.query as { q?: string; sort?: string; stars?: string; offset?: string };
+    const minStars = Math.max(0, Number(query.stars) || 0);
+    const offset = Math.max(0, Math.floor(Number(query.offset) || 0));
+    const search = String(query.q ?? '').trim().toLowerCase();
+    const order = query.sort === 'stars' ? 'stars DESC,' : query.sort === 'name' ? 'name COLLATE NOCASE,' : '';
+    const rows = db.prepare(`
+      SELECT id, visibility, owner, repo, ref_name, commit_id, content_identity, created_at,
+        json_extract(report_json, '$.snapshot.meta.repositoryName') AS name,
+        json_extract(report_json, '$.github.stars') AS stars,
+        COALESCE(json_extract(report_json, '$.github.language'),
+                 json_extract(report_json, '$.snapshot.modules[0].language')) AS language
+      FROM snapshots
+      WHERE (visibility = 'public' OR (visibility = 'private' AND session_hash = ?))
+        AND COALESCE(stars, 0) >= ?
+        AND instr(lower(name || ' ' || ref_name || ' ' || commit_id || ' ' || COALESCE(language, '')), ?) > 0
+      ORDER BY ${order} created_at DESC, id
+      LIMIT 51 OFFSET ?`).all(callerHash, minStars, search, offset);
+    return { snapshots: rows.slice(0, 50), more: rows.length > 50 };
   });
 
   app.get('/api/snapshots/:id', async (req, reply) => {
@@ -308,8 +363,43 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     if (!row) {
       return reply.code(404).send({ error: 'Snapshot not found.' });
     }
-    const html = renderStandaloneHtml(JSON.parse(row.report_json) as OpenReport, viewerHtmlTemplate);
+    const html = snapshotPage(row);
     return reply.type('text/html; charset=utf-8').send(html);
+  });
+
+  function checkoutSnapshot() {
+    const files = {
+      'src/web/checkout.ts': "import { purchase } from '../orders/service';\nexport function checkout(total: number) {\n  return purchase(total);\n}",
+      'src/api/orders.ts': "import { purchase } from '../orders/service';\nexport const order = (request: {total: number}) => purchase(request.total);",
+      'src/orders/service.ts': "import { charge } from '../payments/card';\nimport { save } from '../data/store';\nexport function purchase(total: number) {\n  const receipt = charge(total);\n  return save(receipt);\n}",
+      'src/payments/card.ts': "import { cents } from './money';\nexport const charge = (total: number) => ({ amount: cents(total) });",
+      'src/payments/money.ts': "export const cents = (value: number) => Math.round(value * 100);",
+      'src/data/store.ts': "const orders: {amount: number}[] = [];\nexport function save(receipt: {amount: number}) {\n  orders.push(receipt);\n  return orders.length;\n}",
+    };
+    return buildSnapshotFromEntries(Object.entries(files).map(([path, text]) =>
+      ({ path, content: Buffer.from(text), isSymlink: false })), {
+      repositoryName: 'Checkout demo', intakeKind: 'local_dir', refName: 'example', originUrl: null, verifiedCommit: null,
+    });
+  }
+
+  // The six-file preview uses the same analyzer as the workspace and never
+  // creates a published snapshot just because someone visited the home page.
+  function buildPreview() {
+    const demo = buildOpenReportFromIntake(checkoutSnapshot());
+    return {
+      edges: demo.snapshot.edges.map(({ from, to }) => ({ from, to })),
+      simulations: demo.snapshot.modules.map(({ id }) => evaluateBlackout(demo, { mode: 'simulate', origin: id }).simulation),
+    };
+  }
+  let preview: ReturnType<typeof buildPreview> | undefined;
+  app.get('/api/blackout/preview', async () => preview ??= buildPreview());
+
+  app.post('/api/analyze/demo', async () => {
+    const snapshot = checkoutSnapshot();
+    const cached = db.prepare("SELECT id FROM snapshots WHERE visibility='public' AND content_identity=?")
+      .get(snapshot.provenance.contentIdentity) as { id: string } | undefined;
+    const id = cached?.id ?? saveSnapshot(buildOpenReportFromIntake(snapshot), 'public', null, null, null);
+    return { viewUrl: '/api/snapshots/' + id + '/view' };
   });
 
   app.post('/api/analyze/github', async (req, reply) => {
@@ -317,6 +407,8 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       urlOrSlug?: string;
       ref?: string;
       token?: string;
+      visibility?: 'public' | 'private';
+      useOAuth?: boolean;
     };
     if (!body.urlOrSlug || typeof body.urlOrSlug !== 'string') {
       return reply.code(400).send({ error: 'Missing urlOrSlug field.' });
@@ -329,7 +421,12 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       return reply.code(400).send({ error: (err as Error).message });
     }
 
-    const suppliedToken = typeof body.token === 'string' && body.token.trim() ? body.token.trim() : undefined;
+    const caller = extractCallerSessionToken(req);
+    const suppliedToken = body.useOAuth && caller ? oauthSessionTokens.get(sha256(caller))
+      : typeof body.token === 'string' ? body.token.trim() : undefined;
+    if (body.useOAuth && !suppliedToken) {
+      return reply.code(401).send({ error: 'Connect your GitHub account first.' });
+    }
 
     try {
       const result = await queue.run(() =>
@@ -343,7 +440,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
 
       // Private repos or token-backed fetches are strictly isolated as private visibility
       const visibility: 'public' | 'private' =
-        result.isPrivate || Boolean(suppliedToken) ? 'private' : 'public';
+        result.isPrivate || Boolean(suppliedToken) || body.visibility === 'private' ? 'private' : 'public';
 
       let sessionHash: string | null = null;
       let sessionTokenForClient: string | undefined;
@@ -451,7 +548,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
   });
 
   const tracer = options.traceRecorder ?? new MaintainerTraceRecorder();
-  const pendingOAuthStates = new Map<string, number>();
+  const pendingOAuthStates = new Map<string, { expiry: number; session: string }>();
   // Ephemeral in-memory token store keyed by caller session hash; cleared immediately by /api/credentials/clear.
   const oauthSessionTokens = new Map<string, string>();
   const oauthCfg = {
@@ -469,6 +566,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     if (token) {
       const h = sha256(token);
       oauthSessionTokens.delete(h);
+      db.prepare("DELETE FROM videos WHERE visibility = 'private' AND session_hash = ?").run(h);
       const res = db
         .prepare("DELETE FROM snapshots WHERE visibility = 'private' AND session_hash = ?")
         .run(h);
@@ -491,14 +589,17 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     };
   });
 
-  app.get('/api/auth/github/login', async (_req, reply) => {
+  app.get('/api/auth/github/login', async (req, reply) => {
     if (!oauthCfg.clientId || !oauthCfg.clientSecret) {
       return reply.code(501).send({
         error: 'GitHub OAuth / App login is not configured on this server (missing GITHUB_CLIENT_ID/GITHUB_CLIENT_SECRET).',
       });
     }
     const state = randomBytes(16).toString('hex');
-    pendingOAuthStates.set(state, Date.now() + 10 * 60_000);
+    for (const [key, value] of pendingOAuthStates) {
+      if (value.expiry <= Date.now()) pendingOAuthStates.delete(key);
+    }
+    pendingOAuthStates.set(state, { expiry: Date.now() + 10 * 60_000, session: ensureSession(req, reply).hash });
     const target = new URL(oauthCfg.authorizeUrl);
     target.searchParams.set('client_id', oauthCfg.clientId);
     target.searchParams.set('scope', oauthCfg.scope);
@@ -517,9 +618,10 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     if (!query.code || !query.state) {
       return reply.code(400).send({ error: 'Missing OAuth code or state parameter.' });
     }
-    const expiry = pendingOAuthStates.get(query.state);
+    const pending = pendingOAuthStates.get(query.state);
     pendingOAuthStates.delete(query.state);
-    if (!expiry || Date.now() > expiry) {
+    const caller = extractCallerSessionToken(req);
+    if (!pending || Date.now() > pending.expiry || !caller || pending.session !== sha256(caller)) {
       return reply.code(400).send({ error: 'Invalid or expired OAuth CSRF state.' });
     }
 
@@ -545,7 +647,23 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     }
     const sess = ensureSession(req, reply);
     oauthSessionTokens.set(sess.hash, tokenJson.access_token);
+    if (req.headers.accept?.includes('text/html')) return reply.redirect('/?private=1');
     return { authenticated: true, sessionToken: sess.token };
+  });
+
+  app.get('/api/auth/github/repos', async (req, reply) => {
+    const caller = extractCallerSessionToken(req);
+    const token = caller && oauthSessionTokens.get(sha256(caller));
+    if (!token) return reply.code(401).send({ error: 'Connect GitHub first.' });
+    const page = Number((req.query as { page?: string }).page ?? 1);
+    if (!Number.isSafeInteger(page) || page < 1) return reply.code(400).send({ error: 'Invalid page.' });
+    const api = options.githubApiBaseUrl ?? 'https://api.github.com';
+    const res = await fetch(api + '/user/repos?sort=updated&per_page=100&page=' + page, {
+      headers: { Authorization: 'Bearer ' + token, 'User-Agent': 'RepoLab' }, signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return reply.code(res.status).send({ error: 'GitHub could not list your repositories.' });
+    const repos = await res.json() as Array<{ full_name: string }>;
+    return { repos: repos.map(r => r.full_name) };
   });
 
   app.get('/api/observability/traces', async () => {
@@ -559,14 +677,65 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
   function resolveTrustedProvider(
     provider: ProviderKind | undefined,
     modelOverride?: string,
+    apiKey?: string,
   ): ProviderConfig | undefined {
     if (!provider) return undefined;
+    if (!['openai', 'anthropic', 'groq', 'gemini', 'local'].includes(provider)) {
+      throw Object.assign(new Error('Unsupported provider.'), { statusCode: 400 });
+    }
+    // Browser keys may only go to the standard HTTPS endpoint of the selected service.
+    if (apiKey?.trim() && provider !== 'local') {
+      return resolveProviderConfigFromEnv(provider, { apiKey, model: modelOverride || undefined });
+    }
     const trustedOverride = options.trustedProviders?.[provider] ?? {};
     return resolveProviderConfigFromEnv(provider, {
       ...trustedOverride,
       ...(modelOverride ? { model: modelOverride } : {}),
     });
   }
+
+  app.post('/api/snapshots/:id/blackout', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { row, forbidden } = getAuthorizedSnapshot(id, extractCallerSessionToken(req));
+    if (forbidden) return reply.code(403).send({ error: 'Unauthorized access to private snapshot.' });
+    if (!row) return reply.code(404).send({ error: 'Snapshot not found.' });
+    try {
+      const report = evaluateBlackout(JSON.parse(row.report_json), req.body as BlackoutRequest);
+      return { ...report, brief: renderBlackoutBrief(report) };
+    } catch (err) {
+      return reply.code(400).send({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/snapshots/:id/work-radar', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { row, forbidden } = getAuthorizedSnapshot(id, extractCallerSessionToken(req));
+    if (forbidden) return reply.code(403).send({ error: 'Unauthorized access to private snapshot.' });
+    if (!row) return reply.code(404).send({ error: 'Snapshot not found.' });
+    try {
+      const report = JSON.parse(row.report_json) as OpenReport;
+      const body = req.body as RadarRequest & { board?: unknown };
+      return body && 'board' in body ? importRadarBoard(report, body.board) : evaluateWorkRadar(report, body);
+    } catch (err) {
+      return reply.code(400).send({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/snapshots/:id/change-lab', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { row, forbidden } = getAuthorizedSnapshot(id, extractCallerSessionToken(req));
+    if (forbidden) return reply.code(403).send({ error: 'Unauthorized access to private snapshot.' });
+    if (!row) return reply.code(404).send({ error: 'Snapshot not found.' });
+    try {
+      const report = JSON.parse(row.report_json) as OpenReport;
+      const body = req.body as { document?: unknown } & LabRequest;
+      const result = body && 'document' in body
+        ? importChangePlan(report, body.document) : evaluateChangeLab(report, body);
+      return { ...result, brief: renderChangeBrief(result), document: planDocument(result) };
+    } catch (err) {
+      return reply.code(400).send({ error: (err as Error).message });
+    }
+  });
 
   app.get('/api/providers/status', async () => {
     return {
@@ -604,14 +773,30 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     const body = (req.body ?? {}) as {
       provider?: ProviderKind;
       model?: string;
+      apiKey?: string;
       stream?: boolean;
+      saved?: boolean;
+      save?: boolean;
       tokenBudget?: number;
     };
     const abortCtrl = new AbortController();
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) abortCtrl.abort();
     });
-    const cfg = resolveTrustedProvider(body.provider, body.model);
+    const cfg = resolveTrustedProvider(body.provider, body.model, body.apiKey);
+
+    if (body.saved && !cfg) {
+      const saved = savedDiagram(id);
+      if (saved) return { ...saved, drawing: drawDiagram(saved) };
+    }
+
+    const finish = (result: AiDiagramResult) => {
+      if (body.save && result.mode === 'ai' && result.status === 'ready' && !abortCtrl.signal.aborted) {
+        db.prepare(`INSERT OR REPLACE INTO generated_diagrams (snapshot_id, diagram_json)
+          SELECT id, ? FROM snapshots WHERE id = ?`).run(JSON.stringify(result), id);
+      }
+      return { ...result, drawing: drawDiagram(result) };
+    };
 
     if (body.stream) {
       reply.raw.writeHead(200, {
@@ -630,17 +815,18 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
           }
         },
       });
-      reply.raw.write(`event: done\ndata: ${JSON.stringify(result)}\n\n`);
+      reply.raw.write(`event: done\ndata: ${JSON.stringify(finish(result))}\n\n`);
       reply.raw.end();
       return reply;
     }
 
-    return generateAiDiagram({
+    const result = await generateAiDiagram({
       report,
       providerConfig: cfg,
       tokenBudget: body.tokenBudget,
       signal: abortCtrl.signal,
     });
+    return finish(result);
   });
 
   app.post('/api/snapshots/:id/chat', async (req, reply) => {
@@ -652,6 +838,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     const body = (req.body ?? {}) as {
       provider?: ProviderKind;
       model?: string;
+      apiKey?: string;
       question?: string;
       history?: ChatTurn[];
       tokenBudget?: number;
@@ -660,7 +847,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       return reply.code(400).send({ error: 'Missing question.' });
     }
     const provider = body.provider ?? 'openai';
-    const cfg = resolveTrustedProvider(provider, body.model)!;
+    const cfg = resolveTrustedProvider(provider, body.model, body.apiKey)!;
     const abortCtrl = new AbortController();
     reply.raw.on('close', () => {
       if (!reply.raw.writableEnded) abortCtrl.abort();
@@ -689,9 +876,15 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       kinds?: RepoDocKind[];
       provider?: ProviderKind;
       model?: string;
+      apiKey?: string;
     };
-    const cfg = resolveTrustedProvider(body.provider, body.model);
+    const cfg = resolveTrustedProvider(body.provider, body.model, body.apiKey);
+    const abortCtrl = new AbortController();
+    reply.raw.on('close', () => {
+      if (!reply.raw.writableEnded) abortCtrl.abort();
+    });
     return generateRepoDocs({
+      signal: abortCtrl.signal,
       report,
       scope: body.scope,
       targetModule: body.targetModule,
@@ -740,6 +933,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
         outDir,
         targetDurationSec: body.targetDurationSec ?? 60,
         ffmpegPath: options.ffmpegPath,
+        silent: body.allowSilentAudioFallback === true,
         allowSilentAudioFallback: body.allowSilentAudioFallback,
       }),
     );
@@ -860,33 +1054,30 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     return reply.type(contentType).send(readFileSync(filePath));
   });
 
-  app.get('/videos', async (_req, reply) => {
-    const publicVideos = mcpProvider.listPublishedVideos();
-    const cards = publicVideos
-      .map(
-        (v) =>
-          `<div style="border:1px solid #334155;padding:12px;border-radius:8px;margin-bottom:12px">` +
-          `<h3>${v.owner ?? 'local'}/${v.repo ?? 'snapshot'} (${v.commitId.slice(0, 7)})</h3>` +
-          `<p>Duration: ${v.durationSec}s | <a href="${v.captionsUrl}" style="color:#38bdf8">Captions (.vtt)</a>` +
-          `${v.landscapeUrl ? ` | <a href="${v.landscapeUrl}" style="color:#38bdf8">Landscape 16:9 MP4</a>` : ''}` +
-          `${v.verticalUrl ? ` | <a href="${v.verticalUrl}" style="color:#38bdf8">Vertical 9:16 MP4</a>` : ''}</p>` +
-          `${v.landscapeUrl ? `<video controls width="480" src="${v.landscapeUrl}"><track kind="captions" src="${v.captionsUrl}" default/></video>` : ''}` +
-          `</div>`,
-      )
-      .join('\n');
-    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>RepoLab Explainer Gallery</title></head><body style="font-family:system-ui;background:#0b1120;color:#e2e8f0;padding:24px"><h1>RepoLab Explainer Video Gallery</h1>${cards || '<p>No published public videos yet.</p>'}</body></html>`;
-    return reply.type('text/html; charset=utf-8').send(html);
-  });
-
+  function gallery(owner?: string, repo?: string) {
+    const videos = mcpProvider.listPublishedVideos(owner, repo);
+    return studioPage({ page: 'videos', videos, slug: owner ? owner + '/' + repo : null,
+      titles: videos.map(v => v.owner ? v.owner + '/' + v.repo : 'Local snapshot') });
+  }
+  app.get('/videos', async (_req, reply) => reply.type('text/html').send(gallery()));
+  app.get('/reels', async (_req, reply) => reply.type('text/html').send(gallery()));
   app.get('/:owner/:repo/video', async (req, reply) => {
     const { owner, repo } = req.params as { owner: string; repo: string };
-    const videos = mcpProvider.listPublishedVideos(owner, repo);
-    if (videos.length === 0) {
-      return reply.code(404).send({ error: 'No published public video found for this repository.' });
-    }
-    const v = videos[0];
-    const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${owner}/${repo} Video</title></head><body style="font-family:system-ui;background:#0b1120;color:#e2e8f0;padding:24px"><h1>${owner}/${repo} Explainer Video</h1><p><a href="${v.captionsUrl}" style="color:#38bdf8">Download WebVTT Captions</a></p>${v.landscapeUrl ? `<video controls width="640" src="${v.landscapeUrl}"><track kind="captions" src="${v.captionsUrl}" default/></video>` : ''}</body></html>`;
-    return reply.type('text/html; charset=utf-8').send(html);
+    try { parseGitHubTarget(owner + '/' + repo); }
+    catch { return reply.code(400).send({ error: 'Invalid repository.' }); }
+    return reply.type('text/html').send(gallery(owner, repo));
+  });
+
+  app.get('/:owner/:repo/diagram.png', async (req, reply) => {
+    const { owner, repo } = req.params as { owner: string; repo: string };
+    const row = db.prepare(`SELECT id, report_json FROM snapshots
+      WHERE visibility = 'public' AND owner = ? AND repo = ? ORDER BY created_at DESC LIMIT 1`)
+      .get(owner, repo) as { id: string; report_json: string } | undefined;
+    if (!row) return reply.code(404).send({ error: 'No published diagram.' });
+    const diagram = savedDiagram(row.id) ?? buildDeterministicDiagram(JSON.parse(row.report_json) as OpenReport);
+    const { svg, width, height } = drawDiagram(diagram);
+    const zoom = Math.min(2, 4096 / Math.max(width, height));
+    return reply.type('image/png').send(new Resvg(svg, { fitTo: { mode: 'zoom', value: zoom } }).render().asPng());
   });
 
   // Upgrade Check public landing page & interactive worked demo (v1.0)
@@ -1019,7 +1210,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
           .send({ error: 'No explicitly published public map found for this repository.' });
       }
       const videos = mcpProvider.listPublishedVideos(owner, bareRepo, pubRow.id);
-      const md = renderArchitectureMarkdown(JSON.parse(pubRow.report_json) as OpenReport, videos);
+      const md = renderArchitectureMarkdown(JSON.parse(pubRow.report_json) as OpenReport, videos, savedDiagram(pubRow.id));
       return reply.type('text/markdown; charset=utf-8').send(md);
     }
 
@@ -1037,10 +1228,10 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       if (forbidden) {
         return reply.code(403).send({ error: 'Unauthorized access to private snapshot.' });
       }
-      if (!row) {
+      if (!row || owner !== row.owner || repo !== row.repo) {
         return reply.code(404).send({ error: 'Snapshot not found.' });
       }
-      const html = renderStandaloneHtml(JSON.parse(row.report_json) as OpenReport, viewerHtmlTemplate);
+      const html = snapshotPage(row);
       return reply.type('text/html; charset=utf-8').send(html);
     }
 
@@ -1059,7 +1250,7 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
           .get(owner, repo) as StoredSnapshotRow | undefined);
 
     if (existing) {
-      const html = renderStandaloneHtml(JSON.parse(existing.report_json) as OpenReport, viewerHtmlTemplate);
+      const html = snapshotPage(existing);
       return reply.type('text/html; charset=utf-8').send(html);
     }
 
@@ -1074,8 +1265,8 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
       if (fetched.isPrivate) {
         return reply.code(403).send({ error: 'Private repositories require authenticated POST /api/analyze/github.' });
       }
-      saveSnapshot(fetched.report, 'public', owner, repo, null);
-      const html = renderStandaloneHtml(fetched.report, viewerHtmlTemplate);
+      const id = saveSnapshot(fetched.report, 'public', owner, repo, null);
+      const html = studioPage({ page: 'workspace', id, visibility: 'public', owner, repo }, fetched.report);
       return reply.type('text/html; charset=utf-8').send(html);
     } catch (err) {
       const msg = (err as Error).message;
@@ -1084,183 +1275,12 @@ export async function createIntakeService(options: ServiceOptions = {}): Promise
     }
   });
 
-  app.get('/', async (_req, reply) => {
-    const portalHtml = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>RepoLab Studio — Repository Architecture & Review</title>
-  <style>
-    :root { color-scheme: dark; font-family: 'Segoe UI', system-ui, sans-serif; background: #070b14; color: #e2e8f0; }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 0; background: radial-gradient(circle at top right, #0f1b33 0%, #070b14 55%); min-height: 100vh; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 16px 28px; border-bottom: 1px solid #1e293b; background: rgba(11, 17, 32, 0.85); backdrop-filter: blur(8px); }
-    .brand { font-size: 20px; font-weight: 800; color: #38bdf8; letter-spacing: -0.02em; }
-    .nav-links { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
-    .nav-links a { color: #cbd5e1; text-decoration: none; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid #1e293b; background: #0f172a; }
-    .nav-links a:hover { border-color: #38bdf8; color: #fff; }
-    main { max-width: 1040px; margin: 32px auto; padding: 0 20px; display: grid; gap: 22px; }
-    .hero h1 { margin: 0 0 8px; font-size: 28px; font-weight: 700; color: #f8fafc; }
-    .hero p { margin: 0; color: #94a3b8; font-size: 14px; line-height: 1.5; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-    .card h2 { margin: 0; font-size: 15px; color: #f8fafc; }
-    label { font-size: 12px; color: #94a3b8; display: flex; flex-direction: column; gap: 5px; }
-    input, select { background: #070b14; border: 1px solid #334155; color: #f8fafc; border-radius: 7px; padding: 8px 10px; font-size: 13px; }
-    input:focus, select:focus { outline: 1px solid #38bdf8; border-color: #38bdf8; }
-    button { background: #0284c7; color: #fff; border: none; border-radius: 7px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    button:hover { background: #0369a1; }
-    button.sec { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
-    button.sec:hover { background: #334155; }
-    .status { font-size: 12px; padding: 8px 10px; border-radius: 6px; display: none; }
-    .status.err { display: block; background: #450a0a; border: 1px solid #dc2626; color: #fecaca; }
-    .status.ok { display: block; background: #052e16; border: 1px solid #16a34a; color: #bbf7d0; }
-    .snap-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #1e293b; border-radius: 8px; background: #070b14; flex-wrap: wrap; }
-    .mono { font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; }
-    .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #1e293b; color: #38bdf8; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="brand">RepoLab Studio</div>
-    <nav class="nav-links">
-      <a href="/upgrade?package=zod&from=3.24.2&to=4.0.0">Upgrade Check Demo</a>
-      <a href="/videos">Explainer Gallery</a>
-      <a href="/api/providers/status">Providers</a>
-      <button id="clear-creds-btn" class="sec" type="button">Clear Private Session</button>
-    </nav>
-  </header>
-  <main>
-    <section class="hero">
-      <h1>Deterministic Architecture Explorer & Review</h1>
-      <p>Analyze any public/private GitHub repository, ZIP archive, or local Git workspace. Inspect dependency layers, test evidence gaps, rule violations, LLM context packs, and breaking npm upgrades.</p>
-    </section>
-
-    <div id="studio-status" class="status"></div>
-
-    <section class="grid">
-      <form id="gh-form" class="card">
-        <h2>GitHub Repository</h2>
-        <label>Repository URL or owner/repo <input name="urlOrSlug" placeholder="e.g. facebook/react" required/></label>
-        <label>Branch, Tag, or Commit (optional) <input name="ref" placeholder="main"/></label>
-        <label>Read Token / PAT (only for private repos) <input name="token" type="password" placeholder="ghp_..."/></label>
-        <label>Visibility
-          <select name="visibility"><option value="public">Public (shareable)</option><option value="private">Private (session-isolated)</option></select>
-        </label>
-        <button type="submit">Analyze GitHub Repo</button>
-      </form>
-
-      <form id="zip-form" class="card">
-        <h2>Upload ZIP Archive</h2>
-        <label>Source .zip file <input id="zip-file" type="file" accept=".zip" required/></label>
-        <label>Visibility
-          <select id="zip-vis"><option value="private">Private (session-only)</option><option value="public">Public</option></select>
-        </label>
-        <button type="submit">Analyze ZIP Snapshot</button>
-      </form>
-
-      <form id="local-form" class="card">
-        <h2>Local Git Repository / Folder</h2>
-        <label>Absolute Directory Path <input name="dirPath" value="${process.cwd().replace(/\\/g, '/').replace(/"/g, '&quot;')}" required/></label>
-        <label>Git Ref (optional) <input name="ref" value="HEAD"/></label>
-        <label>Visibility
-          <select name="visibility"><option value="private">Private (session-only)</option><option value="public">Public</option></select>
-        </label>
-        <button type="submit">Analyze Local Workspace</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <h2>Accessible Snapshots</h2>
-        <button id="refresh-snaps" type="button" class="sec">Refresh</button>
-      </div>
-      <div id="snap-list" style="display:grid;gap:8px"></div>
-    </section>
-  </main>
-
-  <script>
-    const statusEl = document.getElementById('studio-status');
-    function showStatus(msg, ok) {
-      statusEl.className = 'status ' + (ok ? 'ok' : 'err');
-      statusEl.textContent = msg;
-    }
-
-    async function loadSnapshots() {
-      const res = await fetch('/api/snapshots');
-      const data = await res.json();
-      const box = document.getElementById('snap-list');
-      if (!data.snapshots || data.snapshots.length === 0) {
-        box.innerHTML = '<div style="color:#64748b;font-size:13px">No analyzed snapshots yet. Analyze a repository above to launch the interactive explorer.</div>';
-        return;
-      }
-      box.innerHTML = data.snapshots.map((s) =>
-        '<div class="snap-row">' +
-          '<div><strong>' + (s.owner ? s.owner + '/' + s.repo : 'local/archive') + '</strong> <span class="pill">' + s.visibility + '</span> <span class="mono">' + s.refName + ' @ ' + s.commitId.slice(0, 8) + '</span></div>' +
-          '<div style="display:flex;gap:8px">' +
-            '<a href="/api/snapshots/' + s.id + '/view?snapshot=' + encodeURIComponent(s.id) + '" style="color:#38bdf8;font-size:13px;font-weight:600;text-decoration:none">Open Explorer →</a>' +
-            (s.visibility === 'public' && s.owner ? '<a href="/' + s.owner + '/' + s.repo + '.md?snapshot=' + encodeURIComponent(s.id) + '" style="color:#cbd5e1;font-size:13px;text-decoration:none">Markdown</a>' : '') +
-          '</div>' +
-        '</div>'
-      ).join('');
-    }
-
-    document.getElementById('gh-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      showStatus('Analyzing GitHub snapshot...', true);
-      const res = await fetch('/api/analyze/github', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(fd.entries())),
-      });
-      const out = await res.json();
-      if (!res.ok) return showStatus(out.error || 'GitHub intake failed', false);
-      window.location.href = out.viewUrl + '?snapshot=' + encodeURIComponent(out.id);
-    });
-
-    document.getElementById('zip-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fileInput = document.getElementById('zip-file');
-      if (!fileInput.files[0]) return;
-      const fd = new FormData();
-      fd.append('visibility', document.getElementById('zip-vis').value);
-      fd.append('file', fileInput.files[0]);
-      showStatus('Analyzing ZIP archive...', true);
-      const res = await fetch('/api/analyze/zip', { method: 'POST', body: fd });
-      const out = await res.json();
-      if (!res.ok) return showStatus(out.error || 'ZIP analysis failed', false);
-      window.location.href = out.viewUrl + '?snapshot=' + encodeURIComponent(out.id);
-    });
-
-    document.getElementById('local-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      showStatus('Analyzing local workspace...', true);
-      const res = await fetch('/api/analyze/local', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.fromEntries(fd.entries())),
-      });
-      const out = await res.json();
-      if (!res.ok) return showStatus(out.error || 'Local analysis failed (requires --allow-local)', false);
-      window.location.href = out.viewUrl + '?snapshot=' + encodeURIComponent(out.id);
-    });
-
-    document.getElementById('clear-creds-btn').addEventListener('click', async () => {
-      const res = await fetch('/api/credentials/clear', { method: 'POST' });
-      const out = await res.json();
-      showStatus('Session cleared (' + out.deletedPrivateCount + ' private snapshot(s) removed).', true);
-      loadSnapshots();
-    });
-    document.getElementById('refresh-snaps').addEventListener('click', loadSnapshots);
-    loadSnapshots();
-  </script>
-</body>
-</html>`;
-    return reply.type('text/html; charset=utf-8').send(portalHtml);
-  });
+  for (const route of ['/', '/browse', '/mcp']) {
+    app.get(route, async (_req, reply) => reply.type('text/html').send(studioPage({
+      page: route === '/' ? 'home' : route.slice(1),
+      allowLocal: Boolean(options.allowLocalIntake),
+    })));
+  }
 
   const host = options.host ?? '127.0.0.1';
   const port = options.port ?? 0;

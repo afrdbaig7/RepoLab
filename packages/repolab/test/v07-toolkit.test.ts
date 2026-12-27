@@ -282,9 +282,11 @@ describe('RepoLab v0.7 SDK, exports, 21-method graph toolkit, OAuth, and observa
       expect(badCb.status).toBe(400);
 
       // Valid CSRF state succeeds and sets session
-      const okCb = await fetch(`${oauthUrl}/api/auth/github/callback?code=abc&state=${state}`);
+      const okCb = await fetch(`${oauthUrl}/api/auth/github/callback?code=abc&state=${state}`, {
+        headers: { Cookie: loginRedirect.headers.get('set-cookie')! },
+      });
       expect(okCb.status).toBe(200);
-      const cookie = okCb.headers.get('set-cookie')!;
+      const cookie = loginRedirect.headers.get('set-cookie')!;
       const stAfter = await (await fetch(`${oauthUrl}/api/auth/github/status`, { headers: { Cookie: cookie } })).json() as {
         authenticated: boolean;
       };
