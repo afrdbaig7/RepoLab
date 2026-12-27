@@ -1,5 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 
 function inlineAssetsPlugin(): Plugin {
   return {
@@ -12,7 +14,12 @@ function inlineAssetsPlugin(): Plugin {
         return;
       }
 
-      let html = htmlAsset.source;
+      const resolve = createRequire(import.meta.url).resolve;
+      const licenses = new Set(['geist', 'geist-mono'].map(font =>
+        readFileSync(resolve('@fontsource-variable/' + font + '/LICENSE'), 'utf8')));
+      const notice = Array.from(licenses).join('\n').replace(/<\/script/gi, '<\\/script');
+      let html = htmlAsset.source.replace('</head>', () =>
+        '<script type="text/plain" id="font-license">' + notice + '</script></head>');
       const toDelete: string[] = [];
 
       for (const [fileName, chunk] of Object.entries(bundle)) {
@@ -50,7 +57,7 @@ export default defineConfig({
     cssCodeSplit: false,
     rollupOptions: {
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
       },
     },
   },

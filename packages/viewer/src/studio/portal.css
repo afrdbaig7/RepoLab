@@ -1,0 +1,679 @@
+/* The same type scale and surfaces follow the user into the editor. */
+.studio,
+.connected {
+  font-family: var(--face);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+  --page-width: 1160px;
+}
+.studio :is(button, select, input, textarea),
+.connected :is(button, input, select) {
+  font-family: inherit;
+}
+.studio :is(pre, code),
+.connected :is(.mono, pre, code, .code-scroll) {
+  font-family: var(--mono);
+}
+.studio button.primary {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 550;
+  border-radius: 7px;
+}
+.studio button.primary:hover {
+  background: color-mix(in srgb, var(--ink), var(--paper) 15%);
+}
+.studio a:hover,
+.connected a.studio-brand {
+  text-decoration: none;
+}
+.studio-brand,
+.studio a.studio-brand {
+  font-family: var(--face);
+  font-weight: 680;
+  font-size: 21px;
+  letter-spacing: -1px;
+  gap: 9px;
+}
+.studio-brand svg.brand-mark {
+  color: var(--signal);
+  height: 27px;
+  width: 27px;
+}
+.studio button.quiet {
+  height: 34px;
+  width: 34px;
+  padding: 0;
+  color: var(--dim);
+}
+.studio button.quiet:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+.portal header,
+.portal footer {
+  padding: 0 max(5%, calc((100% - var(--page-width)) / 2));
+  min-height: 74px;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.portal header .studio-brand {
+  margin-right: 26px;
+}
+.portal header nav {
+  margin-right: auto;
+  gap: 29px !important;
+  align-self: stretch;
+}
+.portal nav a {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  position: relative;
+}
+.portal nav a,
+.portal footer a,
+.header-actions a,
+.workflow-links a {
+  font-weight: 480;
+  font-size: 14px;
+  color: var(--dim);
+}
+.portal a:is(:hover, [aria-current]) {
+  color: var(--ink);
+}
+.portal nav a[aria-current]:after {
+  content: '';
+  height: 2px;
+  background: var(--signal);
+  position: absolute;
+  inset: auto 0 -1px;
+}
+.portal .header-actions,
+.header-actions a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-actions a {
+  margin-right: 6px;
+  border-right: 1px solid var(--line);
+  padding-right: 20px;
+}
+.portal footer {
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  gap: 24px;
+}
+.portal footer small {
+  font-family: var(--mono);
+  margin-right: auto;
+  font-size: 11px;
+}
+.studio .launch {
+  width: min(90%, var(--page-width));
+  margin: auto;
+  text-align: left;
+  padding: 0;
+}
+.portal {
+  overflow-x: clip;
+}
+.entry {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+  min-height: clamp(378px, 32vw, 456px);
+  padding: 64px 0 62px;
+}
+.entry-copy {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+.terrain {
+  position: absolute;
+  width: 49%;
+  right: -5%;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+  color: var(--ink);
+}
+.entry h1 {
+  font-size: clamp(38px, 4.1vw, 59px);
+  line-height: 1.08;
+  font-weight: 550;
+  letter-spacing: -0.061em;
+  margin: 0 0 15px;
+}
+.entry h1 span {
+  color: var(--signal);
+}
+.entry-copy > p {
+  margin: 0;
+  font-size: clamp(15px, 1.25vw, 17px);
+  line-height: 1.5;
+  letter-spacing: -0.018em;
+  color: var(--dim);
+}
+#open-repo {
+  margin-top: 36px;
+  scroll-margin-top: 60px;
+}
+#open-repo .sources {
+  gap: 24px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  align-items: stretch;
+}
+#open-repo .sources button {
+  padding: 0 0 12px;
+  font-size: 14px;
+  background: none;
+  border: none;
+  font-weight: 500;
+  color: var(--dim);
+  border-radius: 0;
+  position: relative;
+  gap: 7px;
+}
+#open-repo .sources button:is(:hover, [aria-pressed='true']) {
+  color: var(--ink);
+}
+#open-repo .sources button[aria-pressed='true']:not(.private):after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--signal);
+}
+#open-repo .sources .private {
+  font-size: 13px;
+  margin-left: auto;
+  font-weight: 430;
+}
+.private .switch {
+  display: flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--dim) 32%, var(--panel));
+  width: 27px;
+  height: 16px;
+  border-radius: 15px;
+  padding: 2px;
+}
+.private .switch:before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px #0002;
+}
+.private[aria-pressed='true'] .switch {
+  background: var(--signal);
+}
+.private[aria-pressed='true'] .switch:before {
+  transform: translateX(11px);
+}
+#open-repo fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+}
+#open-repo .repo-field {
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, var(--panel));
+  padding: 7px 7px 7px 17px;
+  gap: 11px;
+  border-radius: 10px;
+  box-shadow:
+    0 2px 4px #17181b08,
+    0 1px 2px #17181b06;
+  color: var(--dim);
+}
+#open-repo .repo-field:focus-within {
+  border-color: var(--dim);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+#open-repo .repo-field input {
+  border: none;
+  outline: none;
+  padding: 0;
+  background: none;
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  border-radius: 0;
+}
+#open-repo .repo-field input::placeholder {
+  color: color-mix(in srgb, var(--dim) 85%, var(--panel));
+}
+#open-repo .ref-input {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-left: 1px solid var(--line);
+  padding: 2px 0 2px 15px;
+  flex: 0 1 108px;
+  min-width: 0;
+}
+#open-repo .ref-input input {
+  font-size: 13px;
+}
+#open-repo .primary {
+  padding: 0 17px;
+  min-height: 42px;
+  font-size: 14px;
+  gap: 14px;
+}
+#open-repo .credentials {
+  margin-top: 12px;
+}
+#open-repo .credentials input[type='password'] {
+  flex: 1 0 150px;
+}
+#open-repo fieldset > label {
+  margin: 0 0 12px;
+}
+.under-field,
+.under-field label,
+.examples,
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.under-field {
+  justify-content: space-between;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.pick {
+  position: relative;
+  max-width: 200px;
+}
+.pick svg {
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+}
+.pick select.destination {
+  appearance: none;
+  field-sizing: content;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  padding: 4px 18px 4px 1px;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pick option,
+.pick optgroup {
+  background: var(--panel);
+  color: var(--ink);
+}
+.examples {
+  gap: 13px;
+}
+.examples a {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: -0.3px;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+.examples a:hover {
+  border-color: var(--signal);
+}
+.directory-head,
+.group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.launch .directory-head {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 19px;
+}
+.directory-head h2,
+.library h2,
+.blackout-pitch h2 {
+  font-size: 23px;
+  font-weight: 560;
+  letter-spacing: -0.045em;
+  margin: 0;
+}
+.directory-head button {
+  font-size: 13px;
+  gap: 8px;
+  box-shadow: 0 1px 2px #00000008;
+  padding: 7px 12px;
+}
+.directory-head button svg {
+  fill: currentColor;
+  width: 11px;
+}
+.journey-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.journey-cards section {
+  padding: 22px 23px 19px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 1px 2px #19181404;
+}
+.group-heading {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.group-heading h3 {
+  font-weight: 565;
+  font-size: 18px;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.group-heading > svg {
+  color: var(--accent);
+}
+.group-heading button {
+  margin-left: auto;
+  background: none;
+  color: var(--dim);
+  padding: 4px;
+  border-color: transparent;
+}
+.journey-cards p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  margin: 9px 0 18px;
+}
+.tool-index {
+  border-top: 1px solid var(--hair);
+  padding-top: 10px;
+  display: grid;
+  gap: 1px;
+}
+.studio .tool-index button {
+  background: none;
+  justify-content: flex-start;
+  gap: 12px;
+  border: none;
+  color: color-mix(in srgb, var(--ink) 78%, var(--dim));
+  font-size: 14px;
+  padding: 8px 9px;
+  margin: 0 -9px;
+  letter-spacing: -0.01em;
+  font-weight: 435;
+  border-radius: 5px;
+}
+.tool-index button svg {
+  color: var(--dim);
+}
+.tool-index button svg:last-child {
+  margin-left: auto;
+  opacity: 0;
+}
+.studio .tool-index button:is(:hover, :focus-visible) {
+  background: var(--raised);
+  color: var(--ink);
+}
+.tool-index button:is(:hover, :focus-visible) svg:last-child {
+  opacity: 1;
+}
+.studio .tool-index button[aria-pressed='true'],
+.tool-index button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.studio .tool-index button[aria-pressed='true'] {
+  background: var(--tint);
+  font-weight: 530;
+}
+.studio .launch .blackout-hero {
+  margin: 56px 0 28px;
+  padding-top: 44px;
+  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  text-align: left;
+}
+.launch .blackout-pitch .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--mono);
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.launch .blackout-pitch h2 {
+  font-size: 28px;
+  margin: 12px 0;
+}
+.launch .blackout-pitch p {
+  font-size: 15px;
+}
+.launch .blackout-example {
+  box-shadow: none;
+  border-radius: 12px;
+}
+.studio .workflow-links {
+  justify-content: center;
+  gap: 26px;
+  padding: 20px 0 40px;
+}
+.library .snapshot-row {
+  border-color: var(--line);
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s;
+}
+.library .snapshot-row:hover {
+  background: var(--raised);
+}
+.library .snapshot-row > svg:first-child {
+  color: var(--dim);
+}
+.library .snapshot-row code {
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  .entry {
+    grid-template-columns: 61fr 39fr;
+    min-height: 360px;
+    padding: 54px 0;
+  }
+  .terrain {
+    width: 43%;
+    right: -6%;
+  }
+  #open-repo .sources {
+    gap: 17px;
+  }
+  .journey-cards {
+    gap: 12px;
+  }
+  .journey-cards section {
+    padding: 16px;
+  }
+  .portal header {
+    gap: 16px;
+  }
+  .portal header nav {
+    gap: 18px !important;
+  }
+}
+@media (max-width: 850px) {
+  .entry {
+    display: block;
+    min-height: 0;
+    padding: 42px 0;
+  }
+  .entry-copy h1 {
+    font-size: clamp(32px, 6.5vw, 46px);
+  }
+  .terrain {
+    width: 220px;
+    top: 15px;
+    right: -4%;
+    transform: none;
+  }
+  #open-repo {
+    margin-top: 52px;
+  }
+  .portal header .studio-brand {
+    margin-right: auto;
+  }
+  .portal header nav {
+    order: 4;
+    flex-basis: 100%;
+    align-self: auto;
+    height: 42px;
+  }
+  .portal header {
+    padding-top: 12px;
+    gap: 5px;
+  }
+  .portal footer {
+    flex-wrap: wrap;
+    padding-block: 20px;
+    gap: 16px;
+  }
+  .portal footer small {
+    display: none;
+  }
+  .portal .launch .blackout-hero {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .tool-index button svg:last-child {
+    display: none;
+  }
+  .group-heading {
+    gap: 6px;
+  }
+  .group-heading h3 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  .journey-cards {
+    grid-template-columns: 1fr;
+  }
+  .journey-cards section {
+    padding: 20px;
+  }
+  .directory-head h2 {
+    font-size: 20px;
+  }
+  .group-heading h3 {
+    font-size: 18px;
+  }
+  .entry {
+    padding-top: 135px;
+  }
+  .terrain {
+    left: 50%;
+    top: 0;
+    width: 215px;
+    transform: translateX(-50%);
+  }
+  .entry-copy h1 {
+    font-size: clamp(29px, 8.4vw, 42px);
+    margin-bottom: 8px;
+  }
+  .entry-copy > p {
+    font-size: 14px;
+  }
+  #open-repo {
+    margin-top: 24px;
+  }
+  #open-repo .sources {
+    gap: 14px;
+  }
+  #open-repo .sources button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  #open-repo .private svg {
+    display: none;
+  }
+  #open-repo .sources .private {
+    font-size: 12px;
+  }
+  #open-repo .repo-field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  #open-repo .repo-field > svg {
+    display: none;
+  }
+  #open-repo .repo-field > input {
+    grid-column: 1/-1;
+    height: 40px;
+    padding: 0 4px;
+    font-size: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  #open-repo .repo-field > .ref-input {
+    border: 0;
+    padding-left: 4px;
+  }
+  #open-repo .primary {
+    grid-column: 2;
+    padding: 0 14px;
+    min-height: 36px;
+  }
+  .examples,
+  .under-field label,
+  .pick select.destination {
+    font-size: 12px;
+  }
+  .examples {
+    gap: 9px;
+  }
+  .examples a {
+    font-size: 11px;
+  }
+  .studio .workflow-links {
+    gap: 14px;
+  }
+  .workflow-links a {
+    font-size: 12px;
+  }
+  .portal footer a {
+    font-size: 12px;
+  }
+  .portal header nav {
+    gap: 20px !important;
+  }
+  .portal nav a {
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  #open-repo .sources {
+    gap: 12px;
+  }
+  #open-repo .sources button:not(:first-child) svg {
+    display: none;
+  }
+  .examples span {
+    display: none;
+  }
+  .portal header nav {
+    gap: 15px !important;
+  }
+  .portal header > button {
+    font-size: 11px;
+  }
+}
