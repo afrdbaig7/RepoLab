@@ -368,10 +368,10 @@ export async function downloadSvgAsPng(
       image.src = url;
     });
 
-    const scale = 2;
+    const scale = Math.min(2, 4096 / Math.max(width, height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.min(3600, width * scale);
-    canvas.height = Math.min(3000, height * scale);
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D context is unavailable.');
     ctx.scale(canvas.width / width, canvas.height / height);

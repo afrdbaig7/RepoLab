@@ -87,7 +87,7 @@ export const ArchitectureGraph: React.FC<ArchitectureGraphProps> = ({
     return map;
   }, [snapshot, diffReport]);
 
-  const { nodes, edgesToDraw, layout, focusedSet } = useMemo(() => {
+  const { nodes, edgesToDraw, layout, focusedSet, vertical } = useMemo(() => {
     const allEdges: SelectedEdgeInfo[] = [];
 
     if (mode === 'diff' && diffReport) {
@@ -157,7 +157,7 @@ export const ArchitectureGraph: React.FC<ArchitectureGraphProps> = ({
     }
 
     const activeNodeIds =
-      isolateNeighborhood && neighborSet.size > 0
+      isolateNeighborhood && visibleNodeIds.size > 8 && neighborSet.size > 0
         ? Array.from(neighborSet).sort()
         : Array.from(visibleNodeIds).sort();
 
@@ -167,7 +167,22 @@ export const ArchitectureGraph: React.FC<ArchitectureGraphProps> = ({
     );
 
     const l = computeDeterministicLayout(activeNodeIds, activeEdges, 36, 36);
+    // Use the available height for long, narrow dependency chains in the
+    // interactive view. Keep cyclic graphs and exported coordinates unchanged.
+    const ranks = [...l.columns].sort(([a],[b])=>a-b).map(([,ids])=>ids);
+    const widest = Math.max(1,...ranks.map(ids=>ids.length));
+    const vertical = mode==='open' && widest<=3 && widest<=ranks.length &&
+      activeEdges.every(e=>l.positions.get(e.from)!.x<l.positions.get(e.to)!.x);
+    if(vertical){
+      const stride = l.nodeW + 20;
+      l.width = widest*stride + 12;
+      l.height = ranks.length*(l.nodeH+62)-26;
+      ranks.forEach((ids,i)=>ids.forEach((id,j)=>{
+        l.positions.set(id,{x:(l.width-ids.length*stride)/2+10+j*stride,y:18+i*(l.nodeH+62)});
+      }));
+    }
     return {
+      vertical,
       nodes: activeNodeIds,
       edgesToDraw: activeEdges,
       layout: l,
@@ -195,7 +210,10 @@ export const ArchitectureGraph: React.FC<ArchitectureGraphProps> = ({
 
   useEffect(() => {
     fitToContainer();
-  }, [nodes.length, isolateNeighborhood]);
+    const resize=new ResizeObserver(()=>fitToContainer());
+    if(scrollRef.current)resize.observe(scrollRef.current);
+    return ()=>resize.disconnect();
+  }, [layout.width, layout.height, isolateNeighborhood]);
 
   const activeWhyFinding = useMemo(() => {
     if (!hoveredWhyId) return null;
@@ -379,7 +397,12 @@ export const ArchitectureGraph: React.FC<ArchitectureGraphProps> = ({
               const y2 = p2.y + layout.nodeH / 2;
 
               let pathD: string;
-              if (edge.from === edge.to) {
+              if (vertical) {
+                const sx=p1.x+layout.nodeW/2, sy=p1.y+layout.nodeH;
+                const tx=p2.x+layout.nodeW/2, ty=p2.y;
+                const mid=(sy+ty)/2;
+                pathD=`M ${sx} ${sy} C ${sx} ${mid}, ${tx} ${mid}, ${tx} ${ty}`;
+              } else if (edge.from === edge.to) {
                 const cx = p1.x + layout.nodeW / 2;
                 const cy = p1.y;
                 pathD = `M ${cx - 20} ${cy} C ${cx - 30} ${cy - 44}, ${cx + 30} ${cy - 44}, ${cx + 20} ${cy}`;

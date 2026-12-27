@@ -55,7 +55,7 @@ export const SourceViewer: React.FC<SourceViewerProps> = ({
           <FileCode size={14} aria-hidden="true" />
           <span className="mono">{location.file}</span>
           <span className="commit-tag mono">
-            {snapshotMeta.refName} @ {snapshotMeta.commitId.slice(0, 7)}
+            {snapshotMeta.refName} @ {snapshotMeta.commitId.replace(/^content:/, '').slice(0, 7)}
           </span>
           {startLine && (
             <span className="line-tag mono">
