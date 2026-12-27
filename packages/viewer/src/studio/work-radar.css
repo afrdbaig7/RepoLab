@@ -1,0 +1,413 @@
+.radar-pane {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.studio .original-workflows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  text-align: left;
+  margin: 28px 0 20px;
+}
+.studio .original-workflow {
+  margin: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.studio .original-workflow h2 {
+  margin: 2px 0;
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+.studio .original-workflow p {
+  margin: 0;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.studio .original-workflow .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.3px;
+}
+.studio .original-workflow .row {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.studio .original-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 0 4px;
+}
+.studio .original-capabilities span {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 10px;
+  padding: 3px 6px;
+  color: var(--dim);
+}
+.studio .radar-workflow {
+  border-color: #446b94;
+  background: color-mix(in srgb, var(--panel) 94%, #4674aa);
+}
+.studio .refactor-workflow {
+  border-color: #68528a;
+  background: color-mix(in srgb, var(--panel) 94%, #9761c1);
+}
+.studio .original-workflow.selected {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio .original-workflow .eyebrow {
+  color: var(--accent);
+}
+.studio .launch {
+  padding-top: 54px;
+}
+.studio .launch .workflow-cards {
+  margin-top: 18px;
+}
+.studio .launch button.workflow-card {
+  padding: 18px;
+  gap: 9px;
+}
+.studio .launch .workflow-card strong {
+  font-size: 18px;
+}
+.radar-pane[hidden] {
+  display: none;
+}
+.studio .radar-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 18px;
+}
+.studio .radar-heading h2 {
+  font-size: 28px;
+  letter-spacing: -1px;
+  margin: 8px 0 4px;
+}
+.studio .radar-heading p {
+  max-width: 700px;
+  line-height: 1.65;
+  margin: 0 0 16px;
+}
+.studio .radar-local {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.studio .radar-editor {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.studio .radar-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: end;
+  margin-bottom: 14px;
+}
+.studio .radar-options > label:first-child {
+  display: flex;
+  flex: 1;
+  min-width: 180px;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.studio .radar-check {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 6px;
+  padding-bottom: 8px;
+}
+.studio .radar-task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 12px;
+}
+.studio .radar-task-grid article {
+  padding: 14px;
+  margin: 0;
+}
+.studio .radar-task-grid .row > label {
+  flex: 1;
+  min-width: 0;
+}
+.studio .radar-task-grid label:not(.radar-file-list label) {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 5px;
+}
+.studio .radar-task-grid textarea {
+  resize: vertical;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+.studio .radar-task-grid .row {
+  align-items: end;
+  margin-top: 0;
+}
+.studio .radar-task-number {
+  font-family: monospace;
+  color: #8cc9ff;
+  padding-bottom: 8px;
+}
+.studio .radar-file-list {
+  max-height: 230px;
+  overflow: auto;
+}
+.studio .radar-file-list label {
+  display: flex;
+  gap: 7px;
+  align-items: start;
+  font-size: 11px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.studio .radar-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.studio .radar-scope button {
+  text-align: left;
+  font-size: 11px;
+  justify-content: start;
+  max-width: 100%;
+}
+.studio .radar-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 24px 0;
+}
+.studio .radar-stats > div {
+  font-size: 12px;
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--dim);
+}
+.studio .radar-stats strong {
+  display: block;
+  font-size: 27px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.studio .radar-hint {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.studio .radar-matrix-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.studio .radar-matrix {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+}
+.studio .radar-matrix th,
+.studio .radar-matrix td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  min-width: 110px;
+  vertical-align: middle;
+}
+.studio .radar-matrix thead {
+  background: var(--panel);
+}
+.studio .radar-matrix tbody th {
+  font-weight: 500;
+}
+.studio .radar-matrix td {
+  text-align: center;
+}
+.studio .radar-matrix caption {
+  caption-side: bottom;
+  text-align: left;
+  padding: 10px 14px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.studio button.radar-cell {
+  font-size: 11px;
+  min-height: 48px;
+  width: 100%;
+  padding: 7px;
+}
+.studio button.radar-shared_file {
+  color: #ffa793;
+  background: #50302e;
+  border-color: #905149;
+}
+.studio button.radar-dependency_handoff {
+  color: #efd09a;
+  background: #403324;
+  border-color: #80663d;
+}
+.studio button.radar-shared_consumer,
+.studio button.radar-shared_entry_point {
+  color: #b3d7ff;
+  background: #1c3046;
+  border-color: #446b94;
+}
+.studio button.radar-no_modeled_overlap {
+  color: var(--accent);
+  background: var(--tint);
+}
+.studio button.radar-unknown {
+  color: var(--dim);
+  border-style: dashed;
+}
+.studio button.radar-cell[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.studio .radar-pair-kind {
+  color: #8cc9ff;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 10px;
+}
+.studio .radar-inspection > h3 {
+  margin: 8px 0;
+}
+.studio .radar-inspection h3 span {
+  color: var(--dim);
+  margin: 0 5px;
+}
+.studio .radar-path {
+  margin: 12px 0;
+}
+.studio .radar-path > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.studio .radar-path span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+.studio .radar-path button {
+  font-size: 11px;
+  font-family: monospace;
+  text-align: left;
+  min-width: 0;
+}
+.studio .radar-batches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.studio .radar-batches article {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
+}
+.studio .radar-batches article > span {
+  font-size: 11px;
+  color: #8cc9ff;
+  letter-spacing: 0.5px;
+}
+.studio .radar-batches button {
+  justify-content: start;
+  text-align: left;
+}
+.studio .radar-handoff h4 {
+  margin: 0;
+}
+.studio .radar-handoff pre {
+  max-height: 420px;
+  overflow: auto;
+}
+.studio .radar-limits {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.studio.worknav button.radar-entry {
+  border: 1px solid #446b94;
+  color: #acd4ff;
+  background: #5898e51a;
+}
+.studio.worknav button.radar-entry[aria-pressed='true'] {
+  color: #fff;
+  background: #315d8e;
+}
+.studio .radar-teaser {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  margin: 22px 0 0;
+  border: 1px solid #446b94;
+  border-radius: 14px;
+  padding: 18px;
+  background: color-mix(in srgb, var(--panel) 95%, #5a9ad9);
+}
+.studio .radar-teaser > div {
+  flex: 1;
+}
+.studio .radar-teaser strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+.studio .radar-teaser p {
+  margin: 0;
+  font-size: 12px;
+}
+.studio .radar-teaser .eyebrow {
+  color: #8cc9ff;
+  font-size: 10px;
+}
+
+.light .studio .radar-task-number,
+.light .studio .radar-pair-kind,
+.light .studio .radar-batches article > span,
+.light .studio .radar-teaser .eyebrow {
+  color: #285e96;
+}
+@media (max-width: 760px) {
+  .studio .original-workflows {
+    grid-template-columns: 1fr;
+  }
+  .studio .original-workflow {
+    padding: 18px;
+  }
+  .studio .radar-heading {
+    flex-direction: column;
+    gap: 0;
+  }
+  .studio .radar-local {
+    margin-bottom: 14px;
+  }
+  .studio .radar-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio .radar-teaser {
+    flex-direction: column;
+    align-items: start;
+  }
+}
