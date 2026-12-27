@@ -119,7 +119,7 @@ export function verifyProviderDiagnostics(
     const requiresKey = provider !== 'local';
     const configured = requiresKey
       ? Boolean(resolved.apiKey)
-      : Boolean(process.env.REPOLAB_LOCAL_LLM_URL || resolved.baseUrl);
+      : Boolean(process.env.REPOLAB_LOCAL_LLM_URL);
     return {
       provider,
       configured,

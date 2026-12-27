@@ -505,6 +505,7 @@ export interface DiffReport {
 }
 
 export interface OpenReport {
+  github?: { stars?: number; language?: string };
   schemaVersion: string;
   mode: 'open';
   analyzerVersion: string;

@@ -526,9 +526,9 @@ export function renderStandaloneHtml(
   const escapedJson = JSON.stringify(report).replace(/</g, '\\u003c');
   const injection = `<script id="repolab-report" type="application/json">${escapedJson}</script>`;
   if (viewerHtmlTemplate.includes('<!--REPOLAB_REPORT_DATA-->')) {
-    return viewerHtmlTemplate.replace('<!--REPOLAB_REPORT_DATA-->', injection);
+    return viewerHtmlTemplate.replace('<!--REPOLAB_REPORT_DATA-->', () => injection);
   }
-  return viewerHtmlTemplate.replace('</head>', `${injection}\n</head>`);
+  return viewerHtmlTemplate.replace('</head>', () => `${injection}\n</head>`);
 }
 
 function escapeMdCell(text: string): string {

@@ -8,6 +8,8 @@
     "build": "tsc -p tsconfig.json && vite build"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "6.0.0",
+    "@fontsource-variable/geist-mono": "6.0.0",
     "lucide-react": "1.89.0",
     "mermaid": "12.4.1",
     "react": "19.3.1",
