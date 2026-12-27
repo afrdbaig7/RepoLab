@@ -7,11 +7,13 @@
     "packages/viewer"
   ],
   "scripts": {
+    "start": "node packages/repolab/dist/cli.js serve",
     "build:native": "npm --workspace=packages/repolab run build:native",
     "build:viewer": "npm --workspace=packages/viewer run build",
     "build:cli": "npm --workspace=packages/repolab run build",
     "build": "npm run build:native && npm run build:viewer && npm run build:cli",
     "test:rust": "cargo test --workspace",
+    "test:replay": "node scripts/check-replay.mjs",
     "test:node": "npm --workspace=packages/repolab test",
     "test": "npm run test:rust && npm run test:node"
   }

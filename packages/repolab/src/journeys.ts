@@ -19,7 +19,7 @@ export interface Driver {
   close(): Promise<void>;
 }
 export type OpenDriver = (start: Version) => Promise<Driver>;
-export type Mode = 'Rescue' | 'Proof';
+export type Mode = 'Handoff' | 'Rescue' | 'Proof';
 export interface Evidence {
   schema: 'repolab.replay/1';
   mode: Mode;
@@ -139,6 +139,43 @@ export async function investigate(
     report.trials.push({ label, outcome, journey: j });
     return outcome;
   };
+  if (mode === 'Handoff') {
+    const steps = journey.steps.filter((s) => s.action !== 'deploy');
+    if (steps.length < 2 || steps.length >= 40) throw Error('Use 2–39 actions to test a deployment.');
+    const flow = { ...journey, steps };
+    const [a, b]: [Version, Version] = options.rollback ? ['after', 'before'] : ['before', 'after'];
+    const old = await record('Before only', flow, 'before');
+    const next = await record('After only', flow, 'after');
+    if (
+      options.cut !== undefined &&
+      (!Number.isInteger(options.cut) || options.cut < 1 || options.cut >= steps.length)
+    )
+      throw Error('Choose a deployment between two steps.');
+    let failures = 0;
+    for (let i = 1; i < steps.length; i++) {
+      if (options.cut !== undefined && options.cut !== i) continue;
+      const crossing = {
+        ...journey,
+        steps: [...steps.slice(0, i), { action: 'deploy' } as const, ...steps.slice(i)],
+      };
+      const result = await record(
+        (options.rollback ? 'Rollback' : 'Deploy') + ' after step ' + i,
+        crossing,
+        a,
+        b,
+      );
+      if (!result.passed) failures++;
+    }
+    report.summary =
+      (!old.passed || !next.passed
+        ? 'A baseline failed. Transition attribution is inconclusive. '
+        : 'Both baselines passed. ') +
+      failures +
+      ' of ' +
+      (report.trials.length - 2) +
+      ' transitions failed.';
+    return report;
+  }
   const first = await record('Original', journey);
   if (mode === 'Proof') {
     const deploy = journey.steps.some((s) => s.action === 'deploy');
