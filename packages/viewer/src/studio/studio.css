@@ -1,0 +1,434 @@
+@font-face {
+  font-family: Geist;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --paper: #121315;
+  --panel: #191a1c;
+  --raised: #232427;
+  --line: #333438;
+  --hair: #28292c;
+  --ink: #f5f4f0;
+  --dim: #adadaf;
+  --signal: #ff743e;
+  --accent: #ff9267;
+  --tint: #39231b;
+  --grid: #343437;
+  --mono: 'Geist Mono', Consolas, monospace;
+  --face: Geist, 'Segoe UI', sans-serif;
+}
+:root.light {
+  color-scheme: light;
+  --paper: #fafaf8;
+  --panel: #fff;
+  --raised: #f3f3f0;
+  --line: #dfdfda;
+  --hair: #eaeae6;
+  --ink: #191a1b;
+  --dim: #626466;
+  --signal: #fb5b22;
+  --accent: #ba3f0f;
+  --tint: #fff0e9;
+  --grid: #dcdedc;
+}
+.studio,
+.connected {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.studio a,
+.studio-brand {
+  color: var(--accent);
+  text-decoration: none;
+}
+.studio a:hover {
+  text-decoration: underline;
+}
+.studio .row,
+.studio.row,
+.studio header,
+.studio footer,
+.studio .snapshot-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.studio button,
+.studio input,
+.studio select,
+.studio fieldset {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 8px 12px;
+  max-width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+.studio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.studio button:hover,
+.studio button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.studio button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.studio button.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--paper);
+  font-weight: 650;
+}
+.studio button.primary:hover {
+  filter: brightness(1.08);
+}
+.studio :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio button.quiet,
+.studio .sources button,
+.studio.worknav button {
+  background: transparent;
+  border-color: transparent;
+}
+.studio .sources button[aria-pressed='true'],
+.studio.worknav button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.studio small,
+.studio p,
+.studio code,
+.studio footer,
+.studio .samples,
+.studio label {
+  color: var(--dim);
+}
+.studio small {
+  font-size: 12px;
+}
+.studio p[role='alert'] {
+  padding: 12px;
+  border: 1px solid #b96644;
+  border-radius: 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.studio h2 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+  margin: 12px auto 12px 0;
+}
+.studio-brand,
+.studio a.studio-brand {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 20px;
+  letter-spacing: -0.8px;
+  font-weight: 750;
+  color: var(--ink);
+}
+.studio-brand svg {
+  color: var(--accent);
+}
+.portal {
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.portal main {
+  flex: 1;
+}
+.library {
+  width: min(var(--page-width), 90%);
+  margin: auto;
+}
+.library {
+  padding: 34px 0 60px;
+}
+.library .snapshot-row {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+}
+.snapshot-row strong {
+  margin-right: auto;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.gallery,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+.studio article {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.studio article h3 {
+  margin-top: 0;
+}
+.player video {
+  width: 100%;
+  max-height: 55vh;
+  background: #000;
+  border-radius: 8px;
+}
+.reels {
+  width: min(100%, 440px);
+  margin: auto;
+  height: 75dvh;
+  overflow: auto;
+  scroll-snap-type: y mandatory;
+}
+.reels article {
+  scroll-snap-align: start;
+}
+.player .row {
+  margin: 12px 0;
+}
+.connected,
+.connected .topbar,
+.connected .center-pane {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.connected .repo-name {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.connected .topbar {
+  padding: 10px 18px;
+}
+.connected .status-complete {
+  background: var(--tint);
+  color: var(--accent);
+}
+.connected .status-banner {
+  max-height: 25vh;
+  overflow: auto;
+}
+
+.workspace.wide {
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr);
+}
+.workspace.wide > .sidebar {
+  display: none;
+}
+.tool-body {
+  overflow: auto;
+  padding: 14px 18px 26px;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+.tool-body .row {
+  margin: 10px 0;
+}
+.tool-body button {
+  padding: 6px 11px;
+}
+.tool-body details {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.tool-body summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.tool-body .model-config {
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.tool-body .explanation,
+.studio pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.studio pre {
+  font-size: 13px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+}
+.tool-body .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.fields label,
+.choose label {
+  display: grid;
+  gap: 6px;
+}
+.choose {
+  max-height: 240px;
+  overflow: auto;
+  margin: 8px 0;
+}
+.choose label {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.tool-body .chat {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 10px 0;
+}
+.tool-body .chat input {
+  flex: 1;
+}
+.tool-body .edge-row {
+  display: flex;
+  width: 100%;
+  margin: 5px 0;
+  text-align: left;
+  justify-content: start;
+}
+.tool-body .export-row {
+  gap: 6px;
+}
+.canvas-wrap {
+  overflow: auto;
+  max-height: 56vh;
+  background: #0b151b;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.drawing {
+  margin: auto;
+  position: relative;
+}
+.drawing img {
+  width: 100%;
+  height: 100%;
+}
+.studio .drawing button {
+  position: absolute;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 11px;
+  padding: 0;
+}
+.studio .drawing button:hover,
+.studio .drawing button[aria-pressed='true'] {
+  background: #6ce4c20c;
+  border-color: #6ce4c2;
+}
+.component-files {
+  padding: 8px 0;
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.connected .source-title {
+  overflow-wrap: anywhere;
+}
+.connected .right-pane-tabs .segmented {
+  flex-shrink: 0;
+}
+.connected .right-pane,
+.connected .sidebar,
+.connected .filter-bar,
+.connected .diff-list-panel,
+.connected .graph-container {
+  color: #e2e8f0;
+  background: #101c26;
+}
+.connected .filter-bar,
+.connected .graph-controls {
+  overflow: auto;
+  max-height: 30%;
+  flex-wrap: wrap;
+}
+.connected .section-head-row .segmented {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .workspace.wide {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .library .snapshot-row {
+    gap: 8px;
+  }
+  .snapshot-row strong {
+    flex: 1;
+  }
+  .snapshot-row small {
+    display: none;
+  }
+  .connected {
+    height: auto;
+    overflow: visible;
+  }
+  .connected .workspace {
+    display: flex;
+    flex-direction: column;
+  }
+  .connected .sidebar {
+    max-height: 260px;
+  }
+  .connected .center-pane {
+    min-height: 480px;
+    height: 70dvh;
+  }
+  .connected .right-pane {
+    height: 60dvh;
+  }
+  .connected .status-counts,
+  .connected .right-pane-tabs > span {
+    display: none;
+  }
+  .connected .brand-block {
+    gap: 6px;
+  }
+  .connected .topbar {
+    padding: 8px 12px;
+  }
+
+  .canvas-wrap {
+    max-height: 38dvh;
+  }
+  .tool-body {
+    padding: 12px;
+  }
+}

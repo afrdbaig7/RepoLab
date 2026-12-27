@@ -1,0 +1,555 @@
+.connected {
+  display: grid;
+  grid-template-columns: 213px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+.connected .topbar {
+  grid-column: 1/-1;
+  grid-row: 1;
+  min-height: 61px;
+  padding: 10px 22px;
+  background: var(--panel);
+  border-color: var(--line);
+  z-index: 4;
+}
+.connected .brand-block .studio-brand {
+  margin-right: 6px;
+}
+.connected .repo-name {
+  font-size: 14px;
+  font-weight: 545;
+  letter-spacing: -0.02em;
+}
+.connected .repo-name:before {
+  content: '/';
+  color: var(--dim);
+  margin: 0 16px 0 0;
+  font: 400 16px var(--mono);
+}
+.connected .rev-badge,
+.connected .engine-pill {
+  background: var(--raised);
+  border: 0;
+  color: var(--dim);
+  font-size: 11px;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.connected .engine-pill {
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 3px 7px;
+}
+.connected .toolbar-actions .studio > button {
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.connected .worknav {
+  grid-column: 1;
+  grid-row: 2/-1;
+  background: var(--paper);
+  padding: 11px 12px 16px;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.worknav .workflow-nav {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 21px;
+}
+.worknav .workflow-nav > span {
+  font-size: 11px;
+  font-weight: 550;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+  padding: 0 9px;
+  margin-bottom: 6px;
+  color: var(--dim);
+}
+.connected .worknav .workflow-nav button {
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 7px 9px;
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+  border: none;
+  border-radius: 6px;
+  color: var(--ink);
+}
+.worknav button svg {
+  color: var(--dim);
+  flex: none;
+}
+.connected .worknav .workflow-nav button:hover {
+  background: var(--raised);
+}
+.connected .worknav .workflow-nav button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+  font-weight: 590;
+}
+.worknav button[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.worknav .rail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 9px 0;
+  border-top: 1px solid var(--line);
+}
+.worknav .rail-links a {
+  color: var(--dim);
+  font-size: 12px;
+  margin: 0;
+}
+.worknav .rail-links a:hover {
+  color: var(--accent);
+}
+.connected .status-banner {
+  grid-column: 2;
+  grid-row: 3;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  overflow: auto;
+  padding: 7px 17px;
+  max-height: 36dvh;
+}
+.connected .status-complete {
+  background: var(--paper);
+  color: var(--dim);
+}
+.status-complete .status-summary svg {
+  color: #299a68;
+}
+.light .connected .status-partial {
+  background: #fff3d8;
+  color: #734a0c;
+}
+.connected .status-notes {
+  margin-top: 2px;
+}
+.connected .status-details {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.connected .detail-block h4 {
+  color: var(--ink);
+}
+.connected .workspace {
+  grid-column: 2;
+  grid-row: 2;
+  grid-template-columns: 200px minmax(0, 1.28fr) minmax(300px, 1fr);
+}
+.connected .workspace.wide {
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+}
+.connected .center-pane {
+  background: var(--paper);
+}
+.connected .tool-body {
+  padding: 22px 25px;
+}
+.connected .workshop > header {
+  gap: 10px;
+}
+.connected .workshop h2 {
+  font-size: 25px;
+  font-weight: 580;
+  letter-spacing: -0.045em;
+}
+.connected .bench-block {
+  border-color: var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  margin: 15px 0;
+  box-shadow: 0 1px 2px #00000003;
+}
+.connected .bench-block h3 {
+  font-weight: 580;
+  letter-spacing: -0.025em;
+}
+.connected .bench-block button:not(.primary, :hover, [aria-pressed='true']) {
+  background: var(--panel);
+}
+.connected .bench-block button:not(.primary):hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--panel));
+}
+.connected .bench-block .screen-labels button {
+  background: #00efbe22;
+}
+.connected .bench-block textarea {
+  font-family: var(--mono);
+}
+.connected .studio :is(.lab-plan, .radar-task-grid) textarea {
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+  min-height: 62px;
+}
+.connected .studio :is(.lab-heading, .radar-heading) h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 25px;
+  font-weight: 580;
+  letter-spacing: -0.045em;
+  margin: 0 0 6px;
+}
+.connected .studio :is(.lab-heading, .radar-heading) h2 svg {
+  color: var(--accent);
+}
+.connected .studio :is(.lab-local, .radar-local) {
+  border: 0;
+  color: var(--dim);
+  padding: 10px 0 0;
+}
+.connected .bench-list code {
+  font-size: 11.5px;
+}
+.connected .bench-list strong {
+  font-weight: 550;
+}
+.connected .bench-list button {
+  padding: 9px 12px;
+}
+.connected .trace-path {
+  border-color: var(--signal);
+}
+.connected
+  :is(
+    .sidebar,
+    .right-pane,
+    .sidebar-search,
+    .symbol-hits,
+    .right-pane-tabs,
+    .source-header,
+    .diff-list-panel,
+    .graph-container,
+    .filter-bar,
+    .graph-controls,
+    .code-scroll,
+    .inspector-box,
+    .inspector-meta
+  ) {
+  color: var(--ink);
+  background: var(--panel);
+  border-color: var(--line);
+}
+.connected :is(.code-scroll, .source-header) {
+  background: var(--paper);
+}
+.connected .right-pane-tabs {
+  padding: 12px;
+  flex-wrap: wrap;
+}
+.connected .right-pane-tabs > span {
+  color: var(--dim);
+  font-size: 11px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.connected .segmented {
+  background: var(--raised);
+  border-color: var(--line);
+  padding: 2px;
+  border-radius: 7px;
+}
+.connected .segmented button {
+  color: var(--dim);
+  border-radius: 5px;
+  font-weight: 470;
+  letter-spacing: 0;
+  padding: 5px 10px;
+}
+.connected .segmented button:hover {
+  background: var(--panel);
+}
+.connected .segmented button.active {
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 1px 3px #0001;
+}
+.connected .source-header {
+  font-size: 12px;
+  padding: 11px 16px;
+}
+.connected .code-scroll {
+  padding: 12px 0;
+  line-height: 1.75;
+}
+.connected .code-line {
+  min-width: max-content;
+}
+.connected .code-line-highlight {
+  border-color: var(--signal);
+  background: var(--tint);
+}
+.connected .line-no {
+  color: var(--dim);
+  opacity: 0.75;
+}
+.connected
+  :is(
+    .tag-pill,
+    .commit-tag,
+    .line-tag,
+    .count-pill,
+    .btn-secondary,
+    .btn-icon,
+    .symbol-hit-btn,
+    .tree-item:hover
+  ) {
+  background: var(--raised);
+  color: var(--dim);
+  border-color: var(--line);
+}
+.connected :is(.link-btn, .permalink-link, .symbol-name) {
+  color: var(--accent);
+}
+.connected :is(.sidebar-search input, .filter-bar input, .filter-bar select) {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--line);
+}
+.connected :is(.tree-group-header, .source-empty, .empty-muted, .symbol-meta, .section-label, .muted-sm) {
+  color: var(--dim);
+}
+.connected .tree-item {
+  color: var(--ink);
+}
+.connected .tree-item.selected {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--signal);
+}
+.connected .filter-bar {
+  font-size: 12px;
+}
+.connected .filter-bar label {
+  color: var(--dim);
+}
+.connected .filter-bar button {
+  font-size: 12px;
+  padding: 6px 9px;
+}
+.connected .graph-scroll {
+  background: radial-gradient(var(--grid) 0.75px, transparent 1px) 0 0/16px 16px var(--paper);
+}
+.connected .graph-node-group > rect {
+  fill: var(--panel);
+}
+.connected .graph-node-group > rect[stroke='#38bdf8'] {
+  stroke: var(--signal);
+  fill: var(--tint);
+}
+.connected .graph-node-group > text {
+  fill: var(--ink);
+  font-family: var(--face);
+}
+.connected .graph-node-group > text + text {
+  fill: var(--dim);
+}
+.connected .legend-item {
+  color: var(--dim);
+}
+.connected .graph-svg {
+  display: block;
+  margin: auto;
+}
+.connected .graph-scroll {
+  display: flex;
+}
+.connected .graph-scroll > svg {
+  flex: none;
+}
+.connected .canvas-wrap {
+  background: var(--paper);
+}
+.connected .drawing button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 5%, transparent);
+}
+.connected .toolbar-actions .studio button.quiet {
+  padding: 0;
+}
+.light .connected .tok-keyword {
+  color: #8648ab;
+}
+.light .connected .tok-string {
+  color: #14664d;
+}
+.light .connected .tok-number {
+  color: #984318;
+}
+.light .connected .tok-type {
+  color: #155790;
+}
+.connected .tok-comment {
+  color: var(--dim);
+}
+.mobile-toggle {
+  display: none;
+}
+.tool-drawer {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(300px, 86vw);
+  height: 100dvh;
+  max-height: none;
+  background: var(--paper);
+  box-shadow: 6px 0 50px #0002;
+}
+.tool-drawer::backdrop {
+  background: #16161963;
+}
+.tool-drawer .drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px 12px 9px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+body:has(.tool-drawer[open]) {
+  overflow: hidden;
+}
+@media (max-height: 860px) {
+  .connected .worknav .workflow-nav {
+    gap: 1px;
+    margin: 6px 0 14px;
+  }
+  .connected .worknav .workflow-nav button {
+    padding-block: 5px;
+  }
+}
+@media (min-width: 1101px) and (max-width: 1220px) {
+  .connected .workspace:not(.wide) {
+    grid-template-columns: 185px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 0.55fr);
+  }
+  .connected .workspace:not(.wide) .right-pane {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 1100px) {
+  .connected {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .connected .workspace,
+  .connected .status-banner {
+    grid-column: 1;
+  }
+  .connected .workspace:not(.wide) {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+  .connected .workspace.wide {
+    grid-template-rows: 1fr;
+  }
+  .connected .workspace.wide .right-pane {
+    grid-column: auto;
+  }
+  .connected .worknav {
+    display: none;
+  }
+  .connected .tool-drawer .worknav {
+    display: block;
+    height: 100%;
+  }
+  .connected .worknav .workflow-nav button {
+    padding: 9px;
+    font-size: 14px;
+  }
+  .mobile-toggle {
+    display: inline-flex;
+    padding: 6px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--ink);
+  }
+}
+@media (max-width: 760px) {
+  .connected {
+    display: flex;
+    height: auto;
+  }
+  .connected .topbar {
+    position: sticky;
+    top: 0;
+    gap: 5px;
+    min-height: 54px;
+  }
+  .connected .toolbar-actions {
+    margin-left: auto;
+  }
+  .connected .share-snapshot span {
+    display: none;
+  }
+  .connected .toolbar-actions .studio > button.share-snapshot {
+    width: 34px;
+    height: 34px;
+  }
+  .connected .filter-bar {
+    max-height: 44%;
+  }
+  .connected .path-pickers {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 5px;
+  }
+  .connected .path-pickers select {
+    min-width: 0;
+    flex: 1;
+  }
+  .connected .toolbar-actions .studio > button {
+    font-size: 11px;
+    padding: 5px;
+  }
+  .connected .topbar .rev-badge,
+  .connected .topbar .engine-pill {
+    display: none;
+  }
+  .connected .repo-name {
+    font-size: 12px;
+    max-width: 38vw;
+  }
+  .connected .repo-name:before {
+    margin-right: 6px;
+  }
+  .connected .studio-brand {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .connected .studio-brand svg {
+    width: 22px;
+  }
+  .connected .tool-body {
+    padding: 15px;
+  }
+  .connected .status-banner {
+    max-height: 120px;
+  }
+  .connected .bench-block {
+    padding: 12px;
+  }
+  .connected .workspace {
+    min-height: 0;
+  }
+  .connected .center-pane {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

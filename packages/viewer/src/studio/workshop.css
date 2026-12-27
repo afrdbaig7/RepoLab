@@ -1,0 +1,286 @@
+.workshop[hidden],
+.workshop [hidden] {
+  display: none !important;
+}
+.studio.workshop {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px;
+  container-type: inline-size;
+}
+.studio.workshop header {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 10px;
+  justify-content: start;
+  position: static;
+  color: var(--accent);
+}
+.workshop h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+.workshop > p {
+  margin: 4px 0 18px;
+}
+.bench-block {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.bench-block h3 {
+  font-size: 16px;
+  margin: 10px 0;
+}
+.bench-block p {
+  margin: 8px 0;
+}
+.bench-block small {
+  display: block;
+}
+.bench-block .row {
+  margin: 6px 0 10px;
+}
+.studio .bench-block input:not([type='checkbox']),
+.studio .bench-block select,
+.bench-block textarea {
+  background: var(--paper);
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 10px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 13px;
+}
+.bench-block .full,
+.bench-block textarea {
+  width: 100%;
+  margin: 7px 0;
+}
+.bench-block textarea {
+  display: block;
+  font:
+    12px/1.6 ui-monospace,
+    monospace;
+  resize: vertical;
+}
+.bench-block pre {
+  display: block;
+  max-height: 340px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.65 ui-monospace,
+    monospace;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+}
+.studio .bench-block label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+  cursor: pointer;
+  font-size: 13px;
+}
+.bench-block input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+}
+.studio .bench-block button:disabled {
+  cursor: default;
+}
+.studio .bench-block details {
+  margin: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 10px 0 0;
+  max-width: 100%;
+}
+.bench-block summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 500;
+}
+.bench-list {
+  margin-top: 10px;
+  overflow: auto;
+  max-height: 184px;
+  display: grid;
+  gap: 6px;
+}
+.studio .bench-list button {
+  min-width: 0;
+  align-items: start;
+  flex-direction: column;
+  text-align: left;
+  gap: 3px;
+}
+.bench-list code {
+  font-size: 12px;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.trace-path {
+  border-left: 2px solid var(--accent);
+  padding-left: 12px;
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+.layer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+.studio .layer-row label {
+  flex: 1;
+  flex-wrap: nowrap;
+  color: var(--ink);
+}
+.layer-row input {
+  flex-shrink: 0;
+}
+.stepper {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+}
+.stepper li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper li > span {
+  color: var(--dim);
+  font: 12px monospace;
+  width: 20px;
+}
+.stepper input {
+  flex: 1;
+}
+.stepper select {
+  flex: 0 0 96px;
+}
+.stepper li > button {
+  margin-left: auto;
+}
+.replay-result .ok {
+  color: var(--accent);
+}
+.replay-result .failed {
+  color: var(--fault);
+}
+.replay-result summary svg {
+  vertical-align: middle;
+}
+.screen-labels {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto;
+}
+.screen-labels img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+}
+.studio .screen-labels button {
+  position: absolute;
+  border: 1px solid #00b7a5;
+  border-radius: 1px;
+  padding: 0;
+  background: #00efbe22;
+}
+.studio .screen-labels button:hover {
+  background: #00bd9688;
+}
+@container (max-width:520px) {
+  .stepper li {
+    display: grid;
+    grid-template-columns: 16px 90px 1fr 30px;
+  }
+  .stepper li > input:nth-child(4) {
+    grid-column: 2/4;
+  }
+  .stepper li > button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .layer-row {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 7px 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .connected .center-pane:has(.workshop:not([hidden])) {
+    height: auto;
+    min-height: 0;
+    flex: none;
+  }
+  .studio.workshop {
+    flex: none;
+    overflow: visible;
+    padding: 12px;
+  }
+  .bench-block {
+    padding: 12px;
+  }
+}
+.replay-result {
+  scroll-margin-block: 20px;
+}
+.trial-strip {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.studio .trial-strip button {
+  border: none;
+  border-radius: 6px;
+  flex: 1 1 auto;
+  font-size: 12px;
+  min-height: 36px;
+}
+.studio .trial-strip .hit {
+  background: var(--tint);
+  color: var(--accent);
+}
+.studio .trial-strip .miss {
+  background: color-mix(in srgb, var(--fault) 12%, var(--panel));
+  color: var(--fault);
+}
+.studio .trial-strip button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.bench-block .row button,
+.bench-block h3 + button {
+  margin: 2px;
+}
+.studio .bench-block input::file-selector-button {
+  background: var(--tint);
+  border-radius: 5px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  cursor: pointer;
+}

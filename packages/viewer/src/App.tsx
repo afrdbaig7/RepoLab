@@ -9,6 +9,16 @@ import {
   Check,
   AlertTriangle,
 } from 'lucide-react';
+import { Brand, ThemeButton } from './studio/Portal';
+import { StudioPanel, type StudioTab } from './studio/StudioPanel';
+import { ChangeLab } from './studio/ChangeLab';
+import { WorkRadar } from './studio/WorkRadar';
+import { Blackout } from './studio/Blackout';
+import { studio } from './studio/api';
+import { allTools, extraTools, workflows, freshTabs } from './studio/workflows';
+import { Workshop } from './studio/Workshop';
+import { ToolIcon } from './studio/ToolIcon';
+import { PanelLeft, Share2, X } from 'lucide-react';
 import { ArchitectureGraph, type SelectedEdgeInfo } from './components/ArchitectureGraph';
 import { DiffSummaryPanel } from './components/DiffSummaryPanel';
 import { FileTree } from './components/FileTree';
@@ -41,11 +51,53 @@ function loadEmbeddedReport(): RepoLabReport | null {
   return null;
 }
 
+function ToolDrawer({ children, dismiss }: { children: React.ReactNode; dismiss: () => void }) {
+  const ref = React.useRef<HTMLDialogElement>(null);
+  React.useLayoutEffect(() => {
+    const dialog = ref.current!;
+    const desktop = matchMedia('(min-width: 1101px)');
+    dialog.showModal();
+    desktop.addEventListener('change', dismiss);
+    return () => {
+      desktop.removeEventListener('change', dismiss);
+      dialog.close();
+    };
+  }, [dismiss]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="tool-drawer"
+      aria-label="Tools"
+      onCancel={dismiss}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dismiss();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
+
 export const App: React.FC = () => {
   const [report, setReport] = useState<RepoLabReport | null>(() => loadEmbeddedReport());
   const [error, setError] = useState<string | null>(null);
   const [snapshotSide, setSnapshotSide] = useState<'head' | 'base'>('head');
   const [viewMode, setViewMode] = useState<'neighborhood' | 'full' | 'list' | 'insights'>('neighborhood');
+  const [menuOpen, toggleMenu] = useState(false);
+  const dismissMenu = React.useCallback(() => toggleMenu(false), []);
+  const [tab, changeTab] = useState<StudioTab>(() => {
+    const requested = new URLSearchParams(location.hash.slice(1)).get('tab');
+    return studio && allTools.some(([t])=>t===requested) ? requested as StudioTab : studio ? 'Diagram' : 'Graph';
+  });
+  function setTab(next:StudioTab){
+    const params=new URLSearchParams(location.hash.slice(1));
+    params.set('tab',next);
+    history.replaceState(null,'','#'+params);
+    changeTab(next);
+    toggleMenu(false);
+  }
+  const [relation, setRelation] = useState('all');
   const [showContextEdges, setShowContextEdges] = useState(true);
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [languageFilter, setLanguageFilter] = useState<string>('all');
@@ -99,7 +151,7 @@ export const App: React.FC = () => {
     } else {
       const firstMod = report.snapshot.modules[0];
       if (firstMod) {
-        setSelectedLocation({ file: firstMod.id, snapshotSide: 'head', span: null });
+        setSelectedLocation(current=>current??{ file: firstMod.id, snapshotSide: 'head', span: null });
       }
     }
   }, [report, selectedLocation]);
@@ -109,6 +161,11 @@ export const App: React.FC = () => {
     if (report.mode === 'open') return report.snapshot;
     return snapshotSide === 'base' ? report.base : report.head;
   }, [report, snapshotSide]);
+
+  const graphSnapshot = useMemo(() => {
+    if (!activeSnapshot || relation === 'all') return activeSnapshot;
+    return { ...activeSnapshot, edges: activeSnapshot.edges.filter(e => e.kinds.some(k => k === relation)) };
+  }, [activeSnapshot, relation]);
 
   const allGroups = useMemo(() => {
     if (!activeSnapshot) return [];
@@ -133,10 +190,10 @@ export const App: React.FC = () => {
   }, [activeSnapshot]);
 
   const foundShortestPath = useMemo(() => {
-    if (!activeSnapshot || !pathFrom || !pathTo) return null;
+    if (!graphSnapshot || !pathFrom || !pathTo) return null;
     if (pathFrom === pathTo) return [pathFrom];
     const adj = new Map<string, string[]>();
-    for (const e of activeSnapshot.edges) {
+    for (const e of graphSnapshot.edges) {
       const list = adj.get(e.from) ?? [];
       list.push(e.to);
       adj.set(e.from, list);
@@ -164,14 +221,15 @@ export const App: React.FC = () => {
       }
     }
     return [];
-  }, [activeSnapshot, pathFrom, pathTo]);
+  }, [graphSnapshot, pathFrom, pathTo]);
 
   const visibleNodeIds = useMemo(() => {
     if (!report || !activeSnapshot) return new Set<string>();
 
+    const byId = new Map(activeSnapshot.modules.map(m => [m.id, m]));
     const matchesGroupAndOwner = (id: string) => {
       const m =
-        activeSnapshot.modules.find((mod) => mod.id === id) ??
+        byId.get(id) ??
         (report.mode === 'diff' ? report.base.modules.find((mod) => mod.id === id) : undefined);
       if (groupFilter !== 'all' && m?.group !== groupFilter) return false;
       if (languageFilter !== 'all' && m?.language !== languageFilter) return false;
@@ -245,18 +303,20 @@ export const App: React.FC = () => {
     );
   }
 
-  if (!report || !activeSnapshot) {
+  if (!report || !activeSnapshot || !graphSnapshot) {
     return <div className="fatal-screen">Loading RepoLab architecture report...</div>;
   }
 
   const handleSelectLocation = (loc: SelectedLocation) => {
     setSelectedEdge(null);
+    setRightTab('code');
     setSnapshotSide(loc.snapshotSide);
     setSelectedLocation(loc);
   };
 
   const handleSelectNode = (node: ModuleNode) => {
     setSelectedEdge(null);
+    setRightTab('code');
     setSelectedLocation({
       file: node.id,
       snapshotSide,
@@ -266,6 +326,7 @@ export const App: React.FC = () => {
 
   const handleSelectEdge = (edge: SelectedEdgeInfo) => {
     setSelectedEdge(edge);
+    setRightTab('inspector');
     const ev = edge.evidence[0];
     const targetSide = edge.change === 'removed' ? 'base' : 'head';
     if (report.mode === 'diff') setSnapshotSide(targetSide);
@@ -328,11 +389,54 @@ export const App: React.FC = () => {
     await downloadSvgAsPng(svg, width, height, name);
   };
 
+  const navigation = studio && (
+    <nav className="studio worknav" aria-label="Snapshot tools">
+      {menuOpen && (
+        <div className="drawer-head">
+          <Brand />
+          <button type="button" className="quiet" aria-label="Close tool menu" onClick={dismissMenu}>
+            <X size={18} />
+          </button>
+        </div>
+      )}
+      {[...workflows, { title: 'More tools', tools: extraTools }].map((group) => (
+        <div key={group.title} className="workflow-nav" role="group" aria-label={group.title}>
+          <span>{group.title}</span>
+          {group.tools.map(([key, title]) => (
+            <button key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>
+              <ToolIcon name={key} />
+              {title}
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="rail-links">
+        <a href="/browse">Browse diagrams</a>
+        <a href="/reels">Reels</a>
+        {studio.owner && studio.visibility === 'public' && (
+          <a href={'/' + studio.owner + '/' + studio.repo + '.md?snapshot=' + studio.id}>Markdown ↗</a>
+        )}
+      </div>
+    </nav>
+  );
+
   return (
-    <div className="app-shell">
+    <div className={studio ? 'app-shell connected' : 'app-shell'}>
       <header className="topbar">
         <div className="brand-block">
-          <span className="brand-logo">RepoLab</span>
+          {studio && (
+            <button
+              type="button"
+              aria-label="Toggle tool menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              className="mobile-toggle"
+              onClick={() => toggleMenu(true)}
+            >
+              <PanelLeft size={18} />
+            </button>
+          )}
+          {studio ? <Brand/> : <span className="brand-logo">RepoLab</span>}
           <span className="repo-name">{activeSnapshot.meta.repositoryName}</span>
           {report.mode === 'diff' ? (
             <span className="rev-badge mono">
@@ -342,10 +446,11 @@ export const App: React.FC = () => {
             </span>
           ) : (
             <span className="rev-badge mono">
-              {activeSnapshot.meta.refName} @ {activeSnapshot.meta.commitId.slice(0, 7)}
+              {activeSnapshot.meta.refName} @ {activeSnapshot.meta.commitId.replace(/^content:/, '').slice(0, 7)}
             </span>
           )}
-          <span className="engine-pill mono">repolab-core v{report.analyzerVersion}</span>
+          {studio ? <span className="engine-pill">{studio.visibility}</span> :
+            <span className="engine-pill mono">repolab-core v{report.analyzerVersion}</span>}
         </div>
 
         <div className="toolbar-actions">
@@ -409,7 +514,20 @@ export const App: React.FC = () => {
             </>
           )}
 
-          <div className="export-group-secondary" aria-label="Full map exports">
+          {studio && <div className="row studio">
+            {studio.visibility === 'public' && <button
+              aria-label={copiedMsg === 'Link copied' ? 'Link copied' : 'Share snapshot'}
+              className="share-snapshot"
+              onClick={() => void copyText(location.origin + '/api/snapshots/' + studio?.id + '/view', 'Link copied')}
+            >
+              {copiedMsg === 'Link copied' ? <Check size={15} /> : <Share2 size={15} />}
+              <span>{copiedMsg === 'Link copied' ? 'Link copied' : 'Share snapshot'}</span>
+            </button>}
+            {studio.owner && <a href={'/?repo=' + encodeURIComponent(studio.owner + '/' + studio.repo) +
+              '&ref=' + encodeURIComponent(activeSnapshot.meta.refName) + (studio.visibility === 'private' ? '&private=1' : '')}>Regenerate</a>}
+            <ThemeButton/>
+          </div>}
+          {!studio && <div className="export-group-secondary" aria-label="Full map exports">
             <button
               type="button"
               className={viewMode === 'insights' ? 'btn-primary' : 'btn-secondary'}
@@ -425,9 +543,10 @@ export const App: React.FC = () => {
               <Download size={13} />
               Full Map PNG
             </button>
-          </div>
+          </div>}
         </div>
       </header>
+      {menuOpen ? <ToolDrawer dismiss={dismissMenu}>{navigation}</ToolDrawer> : navigation}
 
       <StatusBanner
         completeness={report.mode === 'diff' ? report.completeness : activeSnapshot.meta.completeness}
@@ -516,7 +635,7 @@ export const App: React.FC = () => {
         );
       })()}
 
-      <main className="workspace">
+      <main className={'workspace' + (studio && !['Graph','List','Tools'].includes(tab) ? ' wide' : '')}>
         <FileTree
           modules={activeSnapshot.modules}
           moduleChanges={report.mode === 'diff' ? report.moduleChanges : []}
@@ -527,7 +646,29 @@ export const App: React.FC = () => {
         />
 
         <section className="center-pane" aria-label="Architecture view">
-          <div className="filter-bar">
+          {studio && <Workshop tab={tab} visible={freshTabs.includes(tab)} snapshot={activeSnapshot} sources={report.sources} onSelect={handleSelectLocation} navigate={setTab}/>}
+          {studio && <div className="blackout-pane" hidden={tab !== 'Blackout'}>
+            <Blackout snapshot={activeSnapshot} active={tab === 'Blackout'} onSelect={handleSelectLocation} copy={copyText} copied={copiedMsg}/>
+          </div>}
+          {studio && <div className="radar-pane" hidden={tab !== 'Radar'}>
+            <WorkRadar snapshot={activeSnapshot} onSelect={handleSelectLocation}/>
+          </div>}
+          {studio && <div className="lab-pane" hidden={tab !== 'Lab'}>
+            <ChangeLab snapshot={activeSnapshot} onSelect={handleSelectLocation}/>
+          </div>}
+          {studio && <StudioPanel tab={tab} snapshot={activeSnapshot} selected={selectedLocation?.file}
+            onSelect={handleSelectLocation} copy={copyText} copied={copiedMsg}/>}
+          {(!studio || tab === 'Graph' || tab === 'List') && <div className="filter-bar">
+            {studio && tab==='Graph'&&<div className="studio row">
+              <button onClick={handleCopyFullMermaid}>{copiedMsg === 'Copied Full Map Mermaid' ? 'Copied' : 'Full map Mermaid'}</button>
+              <button onClick={()=>void handleDownloadFullPng()}>Full map PNG</button>
+            </div>}
+            {report.mode === 'open' && <label>Relation{' '}
+              <select aria-label="Relationship type" value={relation} onChange={e => setRelation(e.target.value)}>
+                <option value="all">All types</option>
+                {[...new Set(activeSnapshot.edges.flatMap(e => e.kinds))].sort().map(k => <option key={k}>{k}</option>)}
+              </select>
+            </label>}
             <label>
               Group:{' '}
               <select
@@ -558,7 +699,7 @@ export const App: React.FC = () => {
                 ))}
               </select>
             </label>
-            <label>
+            <label className="path-pickers">
               Path:{' '}
               <select
                 value={pathFrom}
@@ -621,13 +762,29 @@ export const App: React.FC = () => {
                 <>
                   {' '}
                   · Path:{' '}
-                  {foundShortestPath.length === 0 ? 'no static path' : foundShortestPath.join(' → ')}
+                  {foundShortestPath.length === 0 ? 'no static path' : foundShortestPath.map((file, i) => {
+                    const evidence = graphSnapshot.edges.find(e => e.from === file && e.to === foundShortestPath[i + 1])?.evidence[0];
+                    return <React.Fragment key={file}>{i > 0 && ' → '}
+                      <button className="link-btn mono" onClick={() => handleSelectLocation({ file, span: evidence?.span, snapshotSide })}>
+                        {file}{evidence && ':L' + evidence.span.startLine}
+                      </button>
+                    </React.Fragment>;
+                  })}
                 </>
               )}
             </span>
-          </div>
+          </div>}
 
-          {viewMode === 'insights' ? (
+          {studio && tab === 'List' ? (
+            <div className="studio tool-body">
+              <h2>Dependencies</h2>
+              {graphSnapshot.edges.filter(edge => visibleNodeIds.has(edge.from) && visibleNodeIds.has(edge.to)).map(edge =>
+                <button className="edge-row" key={edge.id} onClick={() => handleSelectEdge({ ...edge, change: 'existing' })}>
+                  {edge.from}:{edge.evidence[0]?.span.startLine} → {edge.to} · {edge.kinds.join(', ')}
+                </button>)}
+              {!graphSnapshot.edges.some(e => visibleNodeIds.has(e.from) && visibleNodeIds.has(e.to)) && <p>No dependencies match these filters.</p>}
+            </div>
+          ) : viewMode === 'insights' || tab === 'Tools' ? (
             <InsightsPanel
               report={report}
               snapshot={activeSnapshot}
@@ -635,10 +792,10 @@ export const App: React.FC = () => {
             />
           ) : report.mode === 'diff' && viewMode === 'list' ? (
             <DiffSummaryPanel report={report} onSelectLocation={handleSelectLocation} />
-          ) : (
+          ) : (!studio || tab === 'Graph') && (
             <ArchitectureGraph
               mode={report.mode === 'diff' && viewMode !== 'full' ? 'diff' : report.mode}
-              snapshot={activeSnapshot}
+              snapshot={graphSnapshot}
               diffReport={report.mode === 'diff' ? report : undefined}
               ownership={report.mode === 'diff' ? report.ownership : null}
               ownerColorMap={ownerColorMap}
@@ -815,7 +972,7 @@ export const App: React.FC = () => {
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Mermaid export">
           <div className="modal-card">
             <div className="modal-header">
-              <strong>Mermaid Export</strong>
+              <strong>Copy text</strong>
               <button type="button" className="btn-secondary" onClick={() => setMermaidPreview(null)}>
                 Close
               </button>

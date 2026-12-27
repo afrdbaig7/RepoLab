@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Download, Play, ShieldAlert } from 'lucide-react';
+import { studio } from '../studio/api';
 import type { RepoLabReport, SelectedLocation, SnapshotGraph } from '../types';
 
 interface InsightsPanelProps {
@@ -8,7 +9,7 @@ interface InsightsPanelProps {
   onSelectLocation: (loc: SelectedLocation) => void;
 }
 
-type SubTab = 'context' | 'toolkit' | 'docs_ai' | 'flagship_whatif';
+type SubTab = 'context' | 'toolkit' | 'flagship_whatif';
 
 function downloadTextFile(filename: string, mime: string, text: string): void {
   const blob = new Blob([text], { type: mime });
@@ -41,16 +42,11 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
   snapshot,
   onSelectLocation,
 }) => {
-  const [subTab, setSubTab] = useState<SubTab>('context');
+  const [subTab, setSubTab] = useState<SubTab>(studio ? 'toolkit' : 'context');
   const [focusFile, setFocusFile] = useState<string>(snapshot.modules[0]?.id ?? '');
   const [hops, setHops] = useState<number>(1);
   const [tokenBudget, setTokenBudget] = useState<number>(4000);
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
-
-  // Connected service AI / Chat state (only used if hosted by Fastify /api/providers/status)
-  const [provider, setProvider] = useState<'openai' | 'anthropic' | 'gemini' | 'groq' | 'local'>('openai');
-  const [chatQuestion, setChatQuestion] = useState('');
-  const [chatAnswer, setChatAnswer] = useState<{ answer?: string; error?: string; citations?: Array<{ file: string; startLine: number }> } | null>(null);
 
   // CI Test Evidence & What-If state
   const [ciJsonText, setCiJsonText] = useState('');
@@ -194,33 +190,6 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
     downloadTextFile(`${snapshot.meta.repositoryName}.edges.csv`, 'text/csv', edges);
   };
 
-  const handleRunChat = async () => {
-    if (!chatQuestion.trim()) return;
-    setChatAnswer({ answer: 'Querying configured RepoLab service...' });
-    try {
-      const snapId = new URLSearchParams(window.location.search).get('snapshot');
-      if (!snapId) {
-        setChatAnswer({
-          error: 'Static standalone HTML bundle has no live backend session. Open via `repolab serve` or use CLI `repolab context-pack`.',
-        });
-        return;
-      }
-      const res = await fetch(`/api/snapshots/${encodeURIComponent(snapId)}/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, question: chatQuestion }),
-      });
-      const json = (await res.json()) as { status?: string; answer?: string; errorMessage?: string; citations?: Array<{ file: string; startLine: number }> };
-      if (json.status === 'answered') {
-        setChatAnswer({ answer: json.answer, citations: json.citations });
-      } else {
-        setChatAnswer({ error: json.errorMessage ?? `Chat returned status '${json.status ?? res.status}'.` });
-      }
-    } catch (err) {
-      setChatAnswer({ error: (err as Error).message });
-    }
-  };
-
   const parsedCiEvidence = useMemo(() => {
     if (!ciJsonText.trim()) return null;
     try {
@@ -265,17 +234,14 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
     <div className="diff-list-panel" role="region" aria-label="RepoLab Tools and AI Insights">
       <div className="section-head-row">
         <div className="segmented" role="tablist">
-          <button type="button" className={subTab === 'context' ? 'active' : ''} onClick={() => setSubTab('context')}>
-            Context Pack (GV6)
-          </button>
+          {!studio && <button type="button" className={subTab === 'context' ? 'active' : ''} onClick={() => setSubTab('context')}>
+            Context Pack
+          </button>}
           <button type="button" className={subTab === 'toolkit' ? 'active' : ''} onClick={() => setSubTab('toolkit')}>
-            Graph Toolkit & Exports (GV8–9)
-          </button>
-          <button type="button" className={subTab === 'docs_ai' ? 'active' : ''} onClick={() => setSubTab('docs_ai')}>
-            Docs & Chat (GD3/GV5/GV7)
+            Graph toolkit & exports
           </button>
           <button type="button" className={subTab === 'flagship_whatif' ? 'active' : ''} onClick={() => setSubTab('flagship_whatif')}>
-            CI Evidence & What-If (v0.9)
+            CI evidence & what-if
           </button>
         </div>
       </div>
@@ -373,54 +339,6 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
         </div>
       )}
 
-      {subTab === 'docs_ai' && (
-        <div className="card">
-          <strong>Deterministic Docs & Connected Repo Chat</strong>
-          <p className="muted-sm">
-            Snapshot <code>{snapshot.meta.commitId.slice(0, 7)}</code> · CLI docs: <code>repolab docs generate .</code> · CLI context: <code>repolab context-pack .</code>
-          </p>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-            <select value={provider} onChange={(e) => setProvider(e.target.value as typeof provider)}>
-              <option value="openai">OpenAI</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="gemini">Gemini</option>
-              <option value="groq">Groq</option>
-              <option value="local">Local (Ollama/OpenAI-compat)</option>
-            </select>
-            <input
-              type="text"
-              placeholder="Ask about routes, dependencies, or rules..."
-              value={chatQuestion}
-              onChange={(e) => setChatQuestion(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button type="button" className="btn-primary" onClick={() => void handleRunChat()}>Ask Repo</button>
-          </div>
-          {chatAnswer?.error && <div className="inspector-finding">{chatAnswer.error}</div>}
-          {chatAnswer?.answer && (
-            <div>
-              <p>{chatAnswer.answer}</p>
-              {chatAnswer.citations?.map((c, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="link-btn mono"
-                  onClick={() =>
-                    onSelectLocation({
-                      file: c.file,
-                      snapshotSide: 'head',
-                      span: { byteStart: 0, byteEnd: 0, utf16Start: 0, utf16End: 0, startLine: c.startLine, startCol: 1, endLine: c.startLine, endCol: 1 },
-                    })
-                  }
-                >
-                  Citation: {c.file}:L{c.startLine}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
       {subTab === 'flagship_whatif' && (
         <div className="card">
           <strong>Hypothetical Graph What-If & CI Evidence Importer</strong>
@@ -438,11 +356,11 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
           </div>
           {whatIfResult && <p className="card-why">{whatIfResult}</p>}
 
-          <div className="section-label" style={{ marginTop: 12 }}>Import Sanitized CI Evidence (`repolab.test-evidence.v1`)</div>
+          <div className="section-label" style={{ marginTop: 12 }}>Import Sanitized CI Evidence (`repolab.test-evidence.v1`) or v2 Runtime Evidence (`repolab.runtime.v2`)</div>
           <textarea
             rows={5}
             className="mono"
-            placeholder='Paste JSON matching {"schemaVersion":"repolab.test-evidence.v1","commitId":"...","tests":[...]}'
+            placeholder='Paste JSON matching repolab.test-evidence.v1 or repolab.runtime.v2'
             value={ciJsonText}
             onChange={(e) => setCiJsonText(e.target.value)}
             style={{ width: '100%' }}
@@ -451,9 +369,13 @@ export const InsightsPanel: React.FC<InsightsPanelProps> = ({
             <p className="muted-sm">
               {!parsedCiEvidence.valid
                 ? 'Invalid JSON input.'
-                : parsedCiEvidence.fresh
-                  ? `Fresh CI evidence matched commit ${snapshot.meta.commitId.slice(0, 7)} (${parsedCiEvidence.obj?.tests?.length ?? 0} test run(s)).`
-                  : `STALE evidence rejected: artifact commit '${parsedCiEvidence.obj?.commitId}' does not match snapshot '${snapshot.meta.commitId}'.`}
+                : parsedCiEvidence.obj?.schemaVersion === 'repolab.runtime.v2'
+                  ? parsedCiEvidence.fresh
+                    ? `Local v2 Runtime Plugin evidence matched commit ${snapshot.meta.commitId.slice(0, 7)}.`
+                    : `STALE v2 runtime evidence: commit '${parsedCiEvidence.obj?.commitId}' differs from '${snapshot.meta.commitId}'.`
+                  : parsedCiEvidence.fresh
+                    ? `Fresh Imported CI evidence matched commit ${snapshot.meta.commitId.slice(0, 7)} (${parsedCiEvidence.obj?.tests?.length ?? 0} test run(s)).`
+                    : `STALE CI evidence rejected: artifact commit '${parsedCiEvidence.obj?.commitId}' does not match snapshot '${snapshot.meta.commitId}'.`}
             </p>
           )}
         </div>
