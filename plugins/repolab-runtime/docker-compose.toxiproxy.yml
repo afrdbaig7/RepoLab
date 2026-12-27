@@ -1,7 +1,32 @@
+networks:
+  repolab_v2_net:
+    internal: true
+
 services:
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.9.0
+    networks:
+      - repolab_v2_net
     ports:
       - "127.0.0.1:8474:8474"
       - "127.0.0.1:8666:8666"
-    restart: unless-stopped
+    security_opt:
+      - "no-new-privileges:true"
+    restart: "no"
+
+  checkout-service:
+    build:
+      context: ./fixtures/checkout-service
+    networks:
+      - repolab_v2_net
+    environment:
+      - DOWNSTREAM_URL=http://toxiproxy:8666/authorize
+      - PORT=8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    security_opt:
+      - "no-new-privileges:true"
+    depends_on:
+      - toxiproxy
+    restart: "no"

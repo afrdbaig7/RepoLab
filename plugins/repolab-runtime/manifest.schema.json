@@ -1,29 +1,60 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "RepoLab v2 Runtime Plugin Evidence",
-  "type": "object",
-  "required": ["schemaVersion", "commitId", "scenario", "baseline", "faultOutcome"],
-  "properties": {
-    "schemaVersion": { "const": "repolab.runtime.v2" },
-    "commitId": { "type": "string" },
-    "scenario": { "type": "string" },
-    "toxiproxyEnabled": { "type": "boolean" },
-    "otelTraceId": { "type": "string" },
-    "baseline": {
+  "title": "RepoLab v2 Runtime Plugin Manifest & Report Contract",
+  "definitions": {
+    "RunManifest": {
       "type": "object",
-      "required": ["status", "durationMs"],
+      "required": ["schemaVersion", "fixtureId", "repoPath", "commitId", "trustedLocalOnly", "timeoutSec"],
       "properties": {
-        "status": { "enum": ["passed", "failed"] },
-        "durationMs": { "type": "number" }
+        "schemaVersion": { "const": "repolab.runtime.manifest.v2" },
+        "fixtureId": { "type": "string", "minLength": 1 },
+        "repoPath": { "type": "string", "minLength": 1 },
+        "commitId": { "type": "string", "minLength": 1 },
+        "sourceHash": { "type": "string" },
+        "trustedLocalOnly": { "const": true },
+        "composeFile": { "type": "string" },
+        "toxiproxyAdminUrl": { "type": "string" },
+        "toxiproxyProxyName": { "type": "string" },
+        "toxiproxyListen": { "type": "string" },
+        "toxiproxyUpstream": { "type": "string" },
+        "faultLatencyMs": { "type": "integer", "minimum": 0, "maximum": 30000 },
+        "timeoutSec": { "type": "integer", "minimum": 1, "maximum": 300 }
       }
     },
-    "faultOutcome": {
+    "RuntimeReport": {
       "type": "object",
-      "required": ["faultType", "recovered", "durationMs"],
+      "required": ["schemaVersion", "fixtureId", "commitId", "sourceHash", "ipcVersion", "scenario", "baseline", "faultOutcome", "otelSpans"],
       "properties": {
-        "faultType": { "type": "string" },
-        "recovered": { "type": "boolean" },
-        "durationMs": { "type": "number" }
+        "schemaVersion": { "const": "repolab.runtime.v2" },
+        "fixtureId": { "type": "string" },
+        "commitId": { "type": "string" },
+        "sourceHash": { "type": "string" },
+        "ipcVersion": { "const": "repolab.ipc.v2" },
+        "scenario": { "type": "string" },
+        "mode": { "enum": ["local-fixture", "docker"] },
+        "toxiproxyEnabled": { "type": "boolean" },
+        "dockerCleanupVerified": { "type": "boolean" },
+        "otelTraceId": { "type": "string" },
+        "otelSpans": { "type": "array" },
+        "baseline": {
+          "type": "object",
+          "required": ["status", "durationMs"],
+          "properties": {
+            "status": { "enum": ["passed", "failed"] },
+            "durationMs": { "type": "number" }
+          }
+        },
+        "faultOutcome": {
+          "type": "object",
+          "required": ["faultType", "recovered", "durationMs"],
+          "properties": {
+            "faultType": { "type": "string" },
+            "recovered": { "type": "boolean" },
+            "retryAttempts": { "type": "integer" },
+            "fallbackActivated": { "type": "boolean" },
+            "durationMs": { "type": "number" }
+          }
+        }
       }
     }
   }
