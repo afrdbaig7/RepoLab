@@ -19,7 +19,7 @@ export interface Driver {
   close(): Promise<void>;
 }
 export type OpenDriver = (start: Version) => Promise<Driver>;
-export type Mode = 'Rescue';
+export type Mode = 'Rescue' | 'Proof';
 export interface Evidence {
   schema: 'repolab.replay/1';
   mode: Mode;
@@ -140,6 +140,22 @@ export async function investigate(
     return outcome;
   };
   const first = await record('Original', journey);
+  if (mode === 'Proof') {
+    const deploy = journey.steps.some((s) => s.action === 'deploy');
+    if (deploy && !options.fixed) throw Error('For a deployment proof provide --fixed with a third build.');
+    const confirm = await record('Repeat original', journey);
+    const target = options.fixed ? 'fixed' : 'after';
+    const patched = await record('Candidate', journey, deploy ? 'before' : target, target);
+    const repeat = await record('Repeat candidate', journey, deploy ? 'before' : target, target);
+    report.summary = first.passed
+      ? 'Inconclusive. The original passed.'
+      : first.signature !== confirm.signature
+        ? 'Inconclusive. The original failure was inconsistent.'
+        : !patched.passed || !repeat.passed
+          ? 'Candidate failed. Fix unverified.'
+          : 'Fix verified for this journey. Same original failure twice, two passing candidate runs.';
+    return report;
+  }
   if (first.passed) {
     report.summary = 'No failure reproduced. Check the assertions.';
     return report;
