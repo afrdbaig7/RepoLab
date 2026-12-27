@@ -147,9 +147,9 @@ export async function analyzeGitHubRepo(options: {
   maxFileBytes?: number;
   maxSourceFiles?: number;
 }): Promise<{ report: OpenReport; isPrivate: boolean }> {
-  const { snapshot, isPrivate } = await loadGitHubSnapshot(options);
+  const { snapshot, isPrivate, stars, language } = await loadGitHubSnapshot(options);
   return {
-    report: buildOpenReportFromIntake(snapshot),
+    report: { ...buildOpenReportFromIntake(snapshot), github: { stars, language } },
     isPrivate,
   };
 }

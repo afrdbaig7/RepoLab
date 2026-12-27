@@ -283,6 +283,18 @@ describe('RepoLab v0.5 intake parity, Python/notebook/framework adapters, and Fa
       expect(pubDirect.status).toBe(200);
       const pubHtml = await pubDirect.text();
       expect(pubHtml).toContain('acme/webapp');
+      expect(pubHtml).toContain('"page":"workspace"');
+      const image = await fetch(`${baseUrl}/acme/webapp/diagram.png`);
+      expect(image.headers.get('content-type')).toContain('image/png');
+      expect(Buffer.from(await image.arrayBuffer()).subarray(1, 4).toString()).toBe('PNG');
+      const hidden = await fetch(`${baseUrl}/api/analyze/github`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ urlOrSlug: 'acme/webapp', visibility: 'private' }),
+      });
+      const hiddenJson = await hidden.json() as { visibility: string; viewUrl: string };
+      expect(hiddenJson.visibility).toBe('private');
+      expect((await fetch(baseUrl + hiddenJson.viewUrl)).status).toBe(403);
+      expect((await fetch(`${baseUrl}/acme/secret/diagram.png`)).status).toBe(404);
       expect(pubHtml).toContain('src/index.ts');
 
       // 2. Private repo with bad token returns 401 and echoes no token

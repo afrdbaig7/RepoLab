@@ -192,16 +192,23 @@ export function buildSnapshotFromEntries(
 
 export function loadLocalDirectorySnapshot(
   dirPath: string,
-  options: { maxFileBytes?: number; maxSourceFiles?: number } = {},
+  options: { maxFileBytes?: number; maxSourceFiles?: number; allowedPaths?: ReadonlySet<string> } = {},
 ): SnapshotIntakeResult {
   const absDir = path.resolve(dirPath);
   const entries: RawIntakeEntry[] = [];
+  const included = options.allowedPaths && new Set(options.allowedPaths);
+  if (included && options.allowedPaths) {
+    for (const file of options.allowedPaths) {
+      for (let i = file.indexOf('/'); i >= 0; i = file.indexOf('/', i + 1)) included.add(file.slice(0, i));
+    }
+  }
 
   const walk = (curAbs: string, curRel: string) => {
     const names = readdirSync(curAbs).sort();
     for (const name of names) {
       const childAbs = path.join(curAbs, name);
       const childRel = curRel ? `${curRel}/${name}` : name;
+      if (included && !included.has(childRel)) continue;
       const st = lstatSync(childAbs);
 
       if (st.isSymbolicLink()) {
@@ -473,7 +480,7 @@ export async function loadGitHubSnapshot(options: {
   apiBaseUrl?: string;
   maxFileBytes?: number;
   maxSourceFiles?: number;
-}): Promise<{ snapshot: SnapshotIntakeResult; isPrivate: boolean }> {
+}): Promise<{ snapshot: SnapshotIntakeResult; isPrivate: boolean; stars?: number; language?: string }> {
   const target = parseGitHubTarget(options.urlOrSlug);
   const apiBase = (options.apiBaseUrl ?? 'https://api.github.com').replace(/\/+$/, '');
   const headers: Record<string, string> = {
@@ -505,6 +512,8 @@ export async function loadGitHubSnapshot(options: {
   const repoMeta = (await repoMetaRes.json()) as {
     default_branch?: string;
     private?: boolean;
+    stargazers_count?: number;
+    language?: string;
   };
   const requestedRef = options.ref?.trim() || target.ref || repoMeta.default_branch || 'main';
   if (!/^[a-zA-Z0-9._\/-]+$/.test(requestedRef) || requestedRef.includes('..')) {
@@ -558,5 +567,7 @@ export async function loadGitHubSnapshot(options: {
   return {
     snapshot,
     isPrivate: Boolean(repoMeta.private),
+    stars: repoMeta.stargazers_count,
+    language: repoMeta.language,
   };
 }
