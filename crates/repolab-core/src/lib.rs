@@ -1,3 +1,4 @@
+pub mod blackout;
 pub mod cycles;
 pub mod diff;
 pub mod extract;

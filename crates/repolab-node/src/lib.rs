@@ -8,6 +8,17 @@ use repolab_core::{
 };
 use std::collections::BTreeMap;
 
+#[napi]
+pub fn evaluate_blackout_json(snapshot_json: String, request_json: String) -> Result<String> {
+    let snapshot: SnapshotGraph = serde_json::from_str(&snapshot_json)
+        .map_err(|e| Error::from_reason(format!("Invalid snapshot: {e}")))?;
+    let request = serde_json::from_str(&request_json)
+        .map_err(|e| Error::from_reason(format!("Invalid blackout request: {e}")))?;
+    let result = repolab_core::blackout::evaluate_blackout(&snapshot, request)
+        .map_err(Error::from_reason)?;
+    serde_json::to_string(&result).map_err(|e| Error::from_reason(e.to_string()))
+}
+
 #[napi(object)]
 pub struct JsFileInput {
     pub path: String,
