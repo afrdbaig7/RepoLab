@@ -1,8 +1,49 @@
 # RepoLab
 
-**RepoLab** is an open-source, deterministic repository explorer for code review. Open a local repository, directory, ZIP archive, or public/private GitHub repository, inspect its multi-language dependency architecture (JS/TS/JSX/TSX, Python, `.ipynb`), compare two immutable Git revisions, and follow changed dependencies to their exact source lines and rule findings — offline, with no account or model key required.
+**Understand code. Prove your fixes.** Start with the checkout demo or open your own snapshot. [Walk through all three workflows](./docs/workflows.md).
+
+| Workflow | What you can do |
+| --- | --- |
+| **Understand** | Explore the architecture diagram and dependency graph, ask questions in Chat, or use Trace to connect a screenshot label to source and import evidence. |
+| **Experiment** | Compare designs in Change Lab, coordinate tasks in Work Radar, simulate failures in Blackout, preview selective undo in Layers and test releases in Handoff. |
+| **Debug and learn** | Reduce a failing journey in Rescue, try a historical change in Rewind and run Proof of Fix against a candidate build. |
+
+Try **Handoff → Test transition → Reduce first failure → Reproduce and reduce → Check in Proof of Fix → Verify fix** in the checkout example. The example uses a built-in simulation. For real browser sessions, use the [opt-in local CLI](./docs/workflows.md#handoff) with trusted test servers and import the results. Studio never executes repository source.
+
+**RepoLab** is an open-source workspace for rehearsing failures and planning code changes. Use **Blackout** to simulate a broken module, compare fallback locations and trace a set of symptoms back to possible causes. Challenge a teammate to solve a mystery generated from the same snapshot. **Parallel Work Radar** maps how planned tasks interact, and **Change Lab** compares refactoring alternatives before implementation.
+
+[![Blackout traces a simulated failure from money.ts through payments and the order service to the API and checkout screen.](./docs/blackout.png)](./docs/blackout.md)
+
+Open a Git repository, directory, ZIP archive or public or private GitHub project. Explore JS/TS/JSX/TSX, Python and notebook dependencies, compare immutable Git revisions, and follow changes to source lines and rule findings. Local analysis works offline without an account or model key.
 
 > **Status:** Milestones **v0.1 – v1.0** implemented and verified locally (`win32-x64`), plus the optional **v2 Go runtime plugin scaffold** (`plugins/repolab-runtime`). External host prerequisites (`ffmpeg`, cloud LLM/TTS keys, and `go`) are documented cleanly in [docs/v1.0-release-gate.md](./docs/v1.0-release-gate.md). The npm package name `repolab` is provisional until published to the npm registry.
+
+## Open RepoLab Studio
+
+From the repository root, use Node 24, npm and the existing Rust toolchain. After the initial build, only the last command is needed to start the web app.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Visit [localhost on port 4180](http://127.0.0.1:4180/). Click a file in the checkout example and choose **Try Blackout** to follow the simulated failure. **Solve a mystery** starts a case with a hidden origin. **Try checkout demo** opens the architecture diagram. All three use six TypeScript files and work offline without a model key.
+
+Paste a GitHub URL or `owner/repo`, enter a branch, tag or commit, or upload a ZIP. Choose **Private** before analyzing a GitHub repository to keep it out of the public index. Token and GitHub login requests always create private snapshots.
+
+To enable local paths and retain snapshots across restarts on a trusted machine, use `npm start -- --allow-local --db .tmp/studio.sqlite`. Keep local intake on loopback. Anyone with access to that service can request a directory on the server. The default database is in memory. Private views require the original session cookie, even with a persistent database.
+
+- **Blackout** replays a hypothetical failure through the import graph. Compare fallback locations, jump to import lines, diagnose affected and clear files, or play a repeatable mystery on your own repository. The simulation models one failure and does not run source. See [Blackout usage and limits](./docs/blackout.md).
+- **Diagram** groups the analyzed files into up to 34 components. Click a component and then a file to inspect the source. The diagram draws up to 72 arrows and lists the remaining connections below it. Copy Mermaid, download a PNG, or copy a README image link for a public GitHub repository.
+- **Graph** and **List** show file-level dependencies. Filter by relationship, group or language, search files and exported symbols, or select path endpoints and click into the import evidence. **Tools** includes graph downloads and review utilities.
+- **Context** builds a Markdown pack and JSON manifest from selected files, folders, symbols and graph neighbors. The budget estimates one token per four characters. **Docs** generates architecture, entry point, module and onboarding references, with an optional AI summary. Check for changes against recent saved snapshots.
+- **Chat** sends follow-up questions with conversation history and links answers to validated line ranges. Choose a provider under **AI settings**. A personal key is sent through the running server to the provider for that request. Use a trusted deployment. AI generation sends repository context to the configured model. Successful AI diagrams are saved with the snapshot and inherit its visibility. The analyzed map remains available independently.
+- **Video** creates a captioned walkthrough in two aspect ratios. Set `REPOLAB_FFMPEG_PATH` or put FFmpeg with libass and libx264 on PATH. Narrated renders send scene text to ElevenLabs (`ELEVENLABS_API_KEY`, optional `ELEVENLABS_VOICE_ID`) or OpenAI (`OPENAI_API_KEY`, optional `REPOLAB_TTS_MODEL`). Silent renders skip speech services. Missing prerequisites leave captions available.
+- **Change Lab** compares up to four proposed dependency designs with the existing snapshot. Inspect affected files and entry point candidates, check a transitive isolation boundary, and find cycle regressions before implementing a refactor. Download a source-linked decision brief and a plan pinned to the analyzed snapshot. No model key is required. The graph preview leaves source files unchanged and does not execute tests. See [Change Lab usage and limits](./docs/change-lab.md).
+- **Parallel Work Radar** compares declared edit scopes for up to 12 tasks. Inspect shared files, dependency handoffs and common consumers, then organize work into advisory batches and download developer or agent task briefs with bounded source context. Saved task boards are pinned to a snapshot. No tasks or agents are executed. See [Work Radar usage and limits](./docs/work-radar.md).
+
+Use `/browse` for search and star filters, `/videos` and `/reels` for published explainers, and `/mcp` for connection instructions. Direct GitHub links use `/owner/repo?ref=main`. Published maps also provide `/owner/repo.md`, `/owner/repo/diagram.png` and `/owner/repo/video`. Share links pin the source snapshot. README pictures use the latest published diagram and require a server reachable by the reader.
 
 ## Key v0.1 Capabilities
 
@@ -32,6 +73,9 @@ node fixtures/generate-examples.mjs
 ```text
 repolab open <local-repository-or-dir-or-zip> [--ref <git-ref>] [--github <owner/repo>] [--token-env <var>] [--out <directory>] [--port <port>] [--no-browser] [--no-serve]
 repolab serve [--host <127.0.0.1>] [--port <port>] [--db <sqlite-path>] [--allow-local]
+repolab blackout [<repo>] [--origin <file> [--shield <file>] | --scenario <request.json>] [--ref <ref>] [--json] [--out <file>]
+repolab radar [<repo>] [--tasks <tasks.json> | --document <board.json>] [--ref <ref>] [--include-type-only] [--json] [--out <file>]
+repolab plan [<repo>] [--focus <file> [--boundary <file>] [--scenarios <plans.json>] | --document <plan.json>] [--ref <ref>] [--include-type-only] [--json] [--out <file>]
 repolab diff <base-ref> <head-ref> [--repo <path>] [--rules <path>] [--baseline <path>] [--ignore <path>] [--policy-ref <ref>] [--enforce] [--strict-incomplete] [--summary <file>] [--pr-comment <file>] [--artifact-url <url>] [--out <directory>] [--open]
 repolab suggest-rules [<local-repository>] [--ref <git-ref>] [--rules <path>] [--out <file>] [--json]
 repolab baseline generate [<local-repository>] [--ref <git-ref>] [--rules <path>] [--out <file>] [--write]
