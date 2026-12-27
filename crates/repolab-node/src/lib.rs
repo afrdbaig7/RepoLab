@@ -20,6 +20,17 @@ pub fn evaluate_blackout_json(snapshot_json: String, request_json: String) -> Re
 }
 
 #[napi]
+pub fn evaluate_work_radar_json(snapshot_json: String, request_json: String) -> Result<String> {
+    let snapshot: SnapshotGraph = serde_json::from_str(&snapshot_json)
+        .map_err(|e| Error::from_reason(format!("Invalid snapshot: {e}")))?;
+    let request = serde_json::from_str(&request_json)
+        .map_err(|e| Error::from_reason(format!("Invalid task board: {e}")))?;
+    let result = repolab_core::work_radar::evaluate_work_radar(&snapshot, request)
+        .map_err(Error::from_reason)?;
+    serde_json::to_string(&result).map_err(|e| Error::from_reason(e.to_string()))
+}
+
+#[napi]
 pub fn evaluate_change_lab_json(snapshot_json: String, request_json: String) -> Result<String> {
     let snapshot: SnapshotGraph = serde_json::from_str(&snapshot_json)
         .map_err(|e| Error::from_reason(format!("Invalid snapshot: {e}")))?;
