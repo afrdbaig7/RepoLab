@@ -1,62 +1,72 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
-	"time"
+
+	"github.com/repolab/repolab-runtime/internal/manifest"
+	"github.com/repolab/repolab-runtime/internal/supervisor"
 )
 
-type ScenarioOutcome struct {
-	Status     string `json:"status"`
-	DurationMs int64  `json:"durationMs"`
-}
-
-type FaultOutcome struct {
-	FaultType  string `json:"faultType"`
-	Recovered  bool   `json:"recovered"`
-	DurationMs int64  `json:"durationMs"`
-}
-
-type RuntimeReport struct {
-	SchemaVersion    string          `json:"schemaVersion"`
-	CommitID         string          `json:"commitId"`
-	Scenario         string          `json:"scenario"`
-	ToxiproxyEnabled bool            `json:"toxiproxyEnabled"`
-	OtelTraceID      string          `json:"otelTraceId,omitempty"`
-	Baseline         ScenarioOutcome `json:"baseline"`
-	FaultOutcome     FaultOutcome    `json:"faultOutcome"`
-}
-
 func main() {
+	manifestPath := flag.String("manifest", "", "Path to trusted local repolab.runtime.manifest.v2 JSON file")
+	repoPath := flag.String("repo", ".", "Path to trusted local fixture directory")
 	commitID := flag.String("commit", "HEAD", "Pinned Git commit SHA for runtime evidence")
+	fixtureID := flag.String("fixture", "checkout-service", "Fixture identifier")
 	scenario := flag.String("scenario", "checkout-latency-fault", "Fault injection scenario name")
-	toxiproxy := flag.Bool("toxiproxy", false, "Enable bounded Toxiproxy fault simulation")
-	traceID := flag.String("trace-id", "", "Optional OpenTelemetry trace ID")
+	mode := flag.String("mode", "local-fixture", "Execution mode: local-fixture or docker")
+	faultMs := flag.Int("fault-latency-ms", 250, "Bounded downstream fault latency (ms)")
+	timeoutSec := flag.Int("timeout", 45, "Supervisor timeout in seconds")
+	outFile := flag.String("out", "", "Optional output path for runtime report JSON")
 	flag.Parse()
 
-	report := RuntimeReport{
-		SchemaVersion:    "repolab.runtime.v2",
-		CommitID:         *commitID,
-		Scenario:         *scenario,
-		ToxiproxyEnabled: *toxiproxy,
-		OtelTraceID:      *traceID,
-		Baseline: ScenarioOutcome{
-			Status:     "passed",
-			DurationMs: 12,
-		},
-		FaultOutcome: FaultOutcome{
-			FaultType:  "downstream-timeout-500ms",
-			Recovered:  true,
-			DurationMs: int64(250 * time.Millisecond / time.Millisecond),
-		},
+	var m *manifest.RunManifest
+	var err error
+	if *manifestPath != "" {
+		m, err = manifest.LoadAndValidate(*manifestPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "manifest error: %v\n", err)
+			os.Exit(1)
+		}
+	} else {
+		m = &manifest.RunManifest{
+			SchemaVersion:    manifest.ExpectedManifestSchema,
+			FixtureID:        *fixtureID,
+			RepoPath:         *repoPath,
+			CommitID:         *commitID,
+			TrustedLocalOnly: true,
+			FaultLatencyMs:   *faultMs,
+			TimeoutSec:       *timeoutSec,
+		}
+		if err = m.Validate(); err != nil {
+			fmt.Fprintf(os.Stderr, "validation error: %v\n", err)
+			os.Exit(1)
+		}
 	}
 
-	enc, err := json.MarshalIndent(report, "", "  ")
+	report, err := supervisor.Run(context.Background(), supervisor.ExecuteOptions{
+		Manifest: m,
+		Mode:     *mode,
+		Scenario: *scenario,
+	})
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "error encoding runtime report: %v\n", err)
+		fmt.Fprintf(os.Stderr, "runtime supervision error: %v\n", err)
 		os.Exit(1)
 	}
-	fmt.Println(string(enc))
+
+	raw, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "marshal error: %v\n", err)
+		os.Exit(1)
+	}
+	if *outFile != "" {
+		if writeErr := os.WriteFile(*outFile, append(raw, '\n'), 0o600); writeErr != nil {
+			fmt.Fprintf(os.Stderr, "write report failed: %v\n", writeErr)
+			os.Exit(1)
+		}
+	}
+	fmt.Println(string(raw))
 }
