@@ -1,6 +1,8 @@
 export * from './types.js';
 export { evaluateBlackout, renderBlackoutBrief,
   type BlackoutReport, type BlackoutRequest, type Simulation, type Diagnosis, type WaveNode } from './blackout.js';
+export { evaluateWorkRadar, importRadarBoard, radarBoard, renderCoordinationBrief,
+  type WorkTask, type RadarRequest, type RadarReport, type RadarResponse, type TaskPair, type RadarBoard } from './work-radar.js';
 export { evaluateChangeLab, importChangePlan, planDocument, renderChangeBrief,
   type ChangePlan, type LabRequest, type LabPath, type LabOutcome, type LabReport, type PlanDocument } from './change-lab.js';
 export { loadNativeBinding } from './native.js';
